@@ -308,7 +308,7 @@ function plate(t, e) {
 }
 function hits() {
   const q = $('q').value.trim().toLowerCase(), A = [...foods, ...FOODS]; let l;
-  if (q) { const w = q.split(/\s+/); l = A.filter(x => w.every(y => x.n.toLowerCase().includes(y))).sort((a, b) => b.n.toLowerCase().startsWith(q) - a.n.toLowerCase().startsWith(q)).slice(0, 8); $('hitL').textContent = l.length ? 'Tap a food to log one serving.' : 'No match. Add it from its label, or build a recipe.'; }
+  if (q) { const w = q.split(/\s+/); l = A.filter(x => w.every(y => x.n.toLowerCase().includes(y))).sort((a, b) => b.n.toLowerCase().startsWith(q) - a.n.toLowerCase().startsWith(q)).slice(0, 8); $('hitL').textContent = l.length ? 'Tap a food to log one serving.' : 'No match. Scan its barcode, add it from its label, or build a recipe.'; }
   else { const c = {}; Object.values(days).forEach(d => vals(d.food).forEach(x => (c[x.n] ??= { ...x, cnt: 0 }).cnt++)); l = Object.values(c).sort((a, b) => b.cnt - a.cnt).slice(0, 6); $('hitL').textContent = l.length ? 'Logged most often' : 'Common foods'; if (!l.length) l = ['Oatmeal, cooked', 'Banana', 'Dal, cooked', 'Roti', 'Chicken breast, cooked', 'White rice, cooked', 'Paneer', 'Tofu, firm'].map(n => FM.get(n)).filter(x => suits(P(), x.t)).slice(0, 6); }
   $('ideaBox').hidden = !!q; $('hits').list = l; $('hits').innerHTML = l.map((x, i) => `<div class="hit"><button data-act="hit" data-i="${i}"><span>${esc(x.n)} <small>${esc(x.s || '')}${x.r && x.id ? ', yours' : ''}</small></span><span>${n0(x.k)} cal</span></button>${recipeOf(x) ? `<button class="x" data-act="hitRec" data-i="${i}" aria-label="Recipe for ${esc(x.n)}">Recipe</button>` : ''}</div>`).join('');
 }
@@ -345,7 +345,7 @@ let rec = null;
 const recipeOf = x => x?.r?.l?.length ? { sv: x.r.sv, l: x.r.l.map(y => ({ ...y })), how: RECIPES.get(x.n)?.how || [] } : RECIPES.has(x?.n) ? { ...RECIPES.get(x.n), l: RECIPES.get(x.n).l.map(y => ({ ...y })) } : null;
 const frac = q => { const w = Math.floor(q + .001), f = Math.round((q - w) * 100) / 100, g = { .13: '⅛', .25: '¼', .33: '⅓', .38: '⅜', .5: '½', .63: '⅝', .67: '⅔', .75: '¾', .88: '⅞' }[f]; return g ? (w || '') + g : trim(q, 1); };
 // "0.75 of 2 cups" reads as "1½ cups"
-const amount = (q, s) => { const m = String(s || '1 serving').match(/^(\d+(?:\.\d+)?)(?:\/(\d+))? (.+)$/); if (!m) return q === 1 ? s : `${frac(q)} × ${s}`; const v = q * m[1] / (m[2] || 1), w = m[3].split(' '), plain = /^(oz|g|tbsp|tsp|ml|small|medium|large|fl)$/.test(w[0]); if (!plain) { w[0] = w[0].replace(/(cup|slice|piece|egg|serving|bowl|wrap)s$/, '$1'); if (v > 1 && !/s$/.test(w[0])) w[0] += /(ch|sh|x)$/.test(w[0]) ? 'es' : 's'; } return frac(v) + ' ' + w.join(' '); };
+const amount = (q, s) => { const m = String(s || '1 serving').match(/^(\d+(?:\.\d+)?)(?:\/(\d+))? (.+)$/); if (!m) return q === 1 ? s : `${frac(q)} × ${s}`; const v = q * m[1] / (m[2] || 1), w = m[3].split(' '), plain = /^(oz|g|tbsp|tsp|ml|small|medium|large|fl)$/.test(w[0]); if (!plain) { w[0] = w[0].replace(/(cup|slice|piece|egg|serving|bowl|wrap)s$/, '$1'); if (v > 1 && /[^aeiou]y$/.test(w[0])) w[0] = w[0].slice(0, -1) + 'ies'; else if (v > 1 && !/s$/.test(w[0])) w[0] += /(ch|sh|x)$/.test(w[0]) ? 'es' : 's'; } return frac(v) + ' ' + w.join(' '); };
 const partText = y => `${esc(amount(y.q, y.s))} ${esc(y.n[0].toLowerCase() + y.n.slice(1))}`.replace('morningStar', 'MorningStar');
 // from: a food, plus where it came from: an entry of the meal editor (i), or straight from the food page
 function openRec(x, i = null) {
@@ -372,6 +372,59 @@ $('rdL').addEventListener('change', e => { const i = e.target.dataset.ru; if (i 
 const recFood = () => { const r = recNow(), s = recipeSum(r), x = rec.food, ch = JSON.stringify([rec.sv, rec.l]) !== rec.was, d1 = v => Math.round(v * 10) / 10; return { n: rec.own || !x ? $('rdN').value.trim() || 'My recipe' : x.n, s: rec.s, k: Math.round(s.k), p: d1(s.p), c: d1(s.c), f: d1(s.f), t: s.t, ...(ch || x?.r || !x ? { r } : {}) }; };
 $('rdf').onsubmit = e => { e.preventDefault(); const f = recFood(), q = rec.q > 0 ? rec.q : 1; $('rd').close(); if (rec.i != null) { med.parts[rec.i] = { ...f, q }; drawMeal(); } else logFoods([{ ...f, q }]); };
 function saveRec() { if (!rec.own && rec.food) { $('rdNL').hidden = false; if ($('rdN').value.trim() === rec.food.n) $('rdN').value = 'My ' + rec.food.n[0].toLowerCase() + rec.food.n.slice(1); } const n = $('rdN').value.trim(); if (!n) { $('rdNL').hidden = false; $('rdN').focus(); $('rdM').textContent = 'Give the recipe a name first.'; return; } const r = recNow(), f = { ...recFood(), n, r }, id = rec.own || uid(); run(() => db.doc('foods/' + id).set({ ...f, at: Date.now() })).then(() => { rec.own = id; rec.food = { ...f, id }; rec.n = n; rec.was = JSON.stringify([rec.sv, rec.l]); $('rdT').textContent = n; $('rdSave').textContent = 'Save changes'; $('rdDel').hidden = false; $('rdM').textContent = `Saved. Search “${n}” any time to log it.`; recTotals(); hits(); }, fail); }
+
+// ---------- Barcode scanner ----------
+// The Android app uses Google's scanner. The website uses the camera, with typing the number as a way in everywhere.
+let scan = { ctx: 'log' }, bc = null;
+const FOOD = (native ? 'https://fitsphere-tracker.vercel.app' : '') + '/api/food';
+const same = (a, b) => String(a).padStart(14, '0') === String(b).padStart(14, '0');
+// The last digit of a barcode checks the others, so most misreads and typos are caught before looking anything up
+const digitOk = c => /^\d{8,14}$/.test(c) && [...c.padStart(14, '0')].reduce((t, d, i) => t + d * (i % 2 ? 1 : 3), 0) % 10 === 0;
+// Small packs carry a shortened code; this writes it out in full
+const upcE = c => { if (!/^[01]\d{7}$/.test(c)) return null; const [n, a, b, d, e, f, g, k] = c, m = g <= '2' ? a + b + g + '0000' + d + e + f : g === '3' ? a + b + d + '00000' + e + f : g === '4' ? a + b + d + e + '00000' + f : a + b + d + e + f + '0000' + g, u = n + m + k; return digitOk(u) ? u : null; };
+const realCode = c => { const s = String(c).replace(/\D/g, ''); return s.length === 8 ? upcE(s) || (digitOk(s) ? s : null) : digitOk(s) ? s : null; };
+function startScan(ctx) { scan = { ctx: ctx || 'log' }; if (can('scan')) native.scan(); else openCam(); }
+window.fitScan = (code, err) => { if (code) found(code); else if (err) openCam(err === 'module' ? 'The scanner is still downloading to this phone. Try again in a minute, or type the number.' : 'The scanner couldn’t open. Type the number instead.', true); };
+function openCam(msg = '', typed = false) { $('cdM').textContent = msg; $('cdN').value = ''; $('cdV').hidden = true; $('cdT').textContent = typed || native ? 'Type the barcode' : 'Scan a barcode'; if (!$('cd').open) $('cd').showModal(); if (!typed && !native) camera(); }
+const script = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = no; document.head.append(s); });
+async function camera() {
+  const v = $('cdV'), mine = scan; if (!navigator.mediaDevices?.getUserMedia) { $('cdM').textContent = 'This browser can’t use the camera here. Type the number instead.'; return; } $('cdM').textContent = 'Allow the camera to scan.';
+  try { const st = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 } } }); if (scan !== mine || !$('cd').open) { st.getTracks().forEach(t => t.stop()); return; } scan.stream = st; v.srcObject = st; v.hidden = false; await v.play(); } catch (e) { $('cdM').textContent = e.name === 'NotAllowedError' ? 'The camera is blocked. Allow it in your browser settings, or type the number.' : 'No camera was found. Type the number instead.'; return; }
+  $('cdM').textContent = 'Hold the barcode flat and steady in the frame.';
+  let read; try { if ('BarcodeDetector' in window && (await BarcodeDetector.getSupportedFormats()).includes('ean_13')) { const d = new BarcodeDetector({ formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e'] }); read = async () => (await d.detect(v))[0]?.rawValue; } else throw 0; }
+  catch { try { if (!window.ZXing) await script('zxing.js'); } catch { $('cdM').textContent = 'The scanner didn’t load. Check your connection, or type the number.'; return; } const Z = window.ZXing, r = new Z.MultiFormatReader(), cv = document.createElement('canvas'), cx = cv.getContext('2d', { willReadFrequently: true }); r.setHints(new Map([[Z.DecodeHintType.POSSIBLE_FORMATS, [Z.BarcodeFormat.EAN_13, Z.BarcodeFormat.EAN_8, Z.BarcodeFormat.UPC_A, Z.BarcodeFormat.UPC_E]], [Z.DecodeHintType.TRY_HARDER, true]])); read = async () => { cv.width = Math.min(960, v.videoWidth); cv.height = Math.round(v.videoHeight * cv.width / v.videoWidth); if (!cv.width || !cv.height) return; cx.drawImage(v, 0, 0, cv.width, cv.height); try { return r.decode(new Z.BinaryBitmap(new Z.HybridBinarizer(new Z.HTMLCanvasElementLuminanceSource(cv)))).getText(); } catch { return null; } }; }
+  // Two matching reads in a row, so a blurred frame can't pick the wrong product
+  let last = null; const t0 = Date.now(), loop = async () => { if (scan !== mine || !scan.stream) return; let c = null; try { c = await read(); } catch { /* frame not ready */ } c = c && realCode(c); if (c && c === last) { $('cd').close(); navigator.vibrate?.(60); found(c); return; } if (c) last = c; if (Date.now() - t0 > 20000) $('cdM').textContent = 'Nothing yet. Try more light, move a little further away, or type the number.'; setTimeout(loop, 120); }; loop();
+}
+const stopCam = () => { scan.stream?.getTracks().forEach(t => t.stop()); scan.stream = null; $('cdV').srcObject = null; };
+$('cd').addEventListener('close', stopCam); document.addEventListener('visibilitychange', () => { if (document.hidden && $('cd').open) $('cd').close(); });
+$('cdf').onsubmit = e => { e.preventDefault(); const c = realCode($('cdN').value); if (!c) { $('cdM').textContent = 'That number doesn’t look right. Type every digit under the bars, including the small ones at the ends.'; return; } $('cd').close(); found(c); };
+async function found(raw) {
+  const code = realCode(raw); if (!code) return openCam('That barcode didn’t read cleanly. Scan it again, or type the number.', true);
+  const mine = foods.find(f => f.code && same(f.code, code)); if (mine) return openProduct({ ...mine, known: true });
+  openProduct({ code, n: '', busy: true }); const ask = bc;
+  try { const r = await fetch(`${FOOD}?code=${code}`); let j = {}; try { j = await r.json(); } catch { /* not our answer */ } if (bc !== ask) return; if (r.status === 404 && j.error === 'unknown') return openProduct({ code, n: '', fresh: true }); if (!r.ok || !j.code) throw { code: r.status === 404 ? 'down' : r.status === 429 ? 'busy' : 'fail' };
+    const F = j.facts, nm = String(j.name || '').slice(0, 80), br = String(j.brand || '').slice(0, 40), N = v => Number.isFinite(v) ? v : 0; openProduct({ code, n: (br && !nm.toLowerCase().includes(br.toLowerCase()) ? br + ' ' : '') + nm, s: String(j.serving || '1 serving').slice(0, 60), g: Number.isFinite(j.grams) ? j.grams : null, un: j.unit === 'ml' ? 'ml' : 'g', k: N(F?.k), p: N(F?.p), c: N(F?.c), f: N(F?.f), t: j.diet === 'vegan' ? 'v' : j.diet === 'vegetarian' ? 'd' : '?', off: 1, meat: j.diet === 'meat', notVegan: j.diet === 'vegetarian', fresh: !F, part: !!F && [F.p, F.c, F.f].some(v => v == null) }); }
+  catch (e) { if (bc === ask) openProduct({ code, n: '', fresh: true, err: e.code === 'busy' ? 'Too many lookups just now. Try again in a minute, or copy the label.' : navigator.onLine === false ? 'You’re offline, so this can’t be looked up. You can copy the label instead.' : 'The product lookup didn’t answer. Try again, or copy the label.' }); }
+}
+function openProduct(x) {
+  bc = { s: '1 serving', g: null, un: 'g', k: 0, p: 0, c: 0, f: 0, t: '?', ...x, q: 1, u: 's' }; const B = $('bd'); $('bdT').textContent = bc.busy ? 'Looking it up' : bc.fresh ? bc.n || 'New product' : bc.n; $('bdA').hidden = !!bc.busy; $('bdS').textContent = 'Barcode ' + bc.code; if (!B.open) B.showModal(); if (bc.busy) { $('bdW').textContent = ''; return; }
+  for (const [i, v] of [['bdn', bc.n], ['bds', bc.s], ['bdg', bc.g ?? ''], ['bdk', bc.fresh ? '' : bc.k], ['bdp', bc.fresh ? '' : bc.p], ['bdc', bc.fresh ? '' : bc.c], ['bdf', bc.fresh ? '' : bc.f]]) $(i).value = v; $('bdE').open = !!bc.fresh || !!bc.part; $('bdQ').value = 1; $('bdL').textContent = { log: 'Log it', rec: 'Add to recipe', meal: 'Add to meal' }[scan.ctx]; $('bdC').hidden = !bc.off; units(); B.scrollTop = 0; product();
+}
+const units = () => { $('bdU').innerHTML = `<option value="s">${esc(bc.s || '1 serving')}</option>` + (bc.g ? `<option value="g">${bc.un === 'ml' ? 'ml' : 'grams'}</option>` : ''); bc.u = 's'; };
+const portions = () => bc.u === 'g' && bc.g ? bc.q / bc.g : bc.q;
+function product() {
+  const n = portions(), P1 = P(), D = DIETS[dietOf(P1)][1], sum = bc.p * 4 + bc.c * 4 + bc.f * 9; $('bdM').innerHTML = [[n0(bc.k * n), 'calories'], [n0(bc.p * n) + ' g', 'protein'], [n0(bc.c * n) + ' g', 'carbs'], [n0(bc.f * n) + ' g', 'fat']].map(([a, b]) => `<div><b>${a}</b>${b}</div>`).join('');
+  $('bdW').textContent = [bc.err || (bc.fresh ? (bc.n ? 'It’s in the database without nutrition facts.' : 'This one isn’t in the database yet.') + ' Copy its label once below, and your next scan will find it.' : ''), bc.part ? 'Some numbers were missing. Fill them in from the label.' : '', !bc.fresh && bc.k > 0 && sum > 0 && Math.abs(sum - bc.k) > Math.max(30, bc.k * .3) ? 'These numbers don’t quite add up, so check them against the label.' : '', bc.meat && !/[cfm]/.test(D) ? 'Its ingredients list meat or fish.' : bc.notVegan && D === 'v' ? 'It isn’t vegan, going by its ingredients.' : ''].filter(Boolean).join(' '); $('bdL').disabled = !(n > 0) || !$('bdn').value.trim() || $('bdk').value === '';
+}
+$('bdf1').addEventListener('input', e => { const v = e.target.value, n = Math.max(0, +v || 0); switch (e.target.id) { case 'bdQ': bc.q = n; break; case 'bdn': bc.n = v.trim(); break; case 'bds': bc.s = v.trim() || '1 serving'; $('bdU').options[0].textContent = bc.s; break; case 'bdg': bc.g = n || null; units(); break; case 'bdk': case 'bdp': case 'bdc': case 'bdf': bc[e.target.id[2]] = n; bc.fixed = true; } product(); });
+$('bdU').onchange = e => { const n = portions(); bc.u = e.target.value; bc.q = bc.u === 'g' ? Math.round(n * bc.g) : Math.round(n * 100) / 100; $('bdQ').value = bc.q; product(); };
+$('bdf1').onsubmit = e => {
+  e.preventDefault(); const n = portions(), x = { n: bc.n.slice(0, 80), s: bc.s, k: bc.k, p: bc.p, c: bc.c, f: bc.f, t: bc.t, code: bc.code, ...(bc.off ? { off: 1 } : {}), ...(bc.g ? { g: bc.g, un: bc.un } : {}) }; if (!x.n || !(n > 0)) return;
+  // Kept on this device, so the next scan is instant and works offline
+  run(() => db.doc('foods/b' + bc.code).set({ ...x, at: Date.now() })).then(() => { if (view === 'food') hits(); }, fail); $('bd').close(); const part = { n: x.n, s: x.s, k: x.k, p: x.p, c: x.c, f: x.f, t: x.t, q: Math.round(n * 1000) / 1000 };
+  if (scan.ctx === 'rec' && rec && $('rd').open) { rec.l.push(bc.u === 'g' ? { n: x.n, q: bc.q, u: bc.un, k: x.k / x.g, p: x.p / x.g, c: x.c / x.g, f: x.f / x.g, t: x.t } : { n: x.n, q: bc.q, u: x.s, k: x.k, p: x.p, c: x.c, f: x.f, t: x.t }); drawRec(); } else if (scan.ctx === 'meal' && med && $('md').open) { med.parts.push(part); drawMeal(); } else logFoods([part]);
+};
 
 // ---------- People you share with ----------
 let friends = [], famT = 0, famAt = 0, pubT = 0, famErr = '', viewing = null;
@@ -569,6 +622,7 @@ const ACT = {
   codeCopy: () => copyText(fitShare.pretty(P().share.code)), codeSend: () => sendText(inviteText()),
   codeStop: async (x, el) => { if (!sure(el, 'Yes, stop for everyone')) return; const p = P(); try { await fitShare.drop(p.share); await run(() => db.doc('people/' + p.id).update({ share: null })); $('sd').close(); draw(); toast('Sharing is off, and your shared data was deleted'); } catch (e) { $('sdM').textContent = famNote(e.code); } },
   mSave: () => saveMeal(), mDrop: () => { const m = meals.find(y => y.id === med.id); $('md').close(); if (m) run(() => db.doc('meals/' + m.id).delete()).then(() => { draw(); toast(m.n + ' deleted', () => { const { id, ...r } = m; run(() => db.doc('meals/' + id).set(r)).then(draw, fail); }); }, fail); },
+  scan: x => startScan(x.ctx), typeCode: () => { scan = { ctx: 'log' }; openCam('', true); }, scanMore: () => { $('bd').close(); startScan(scan.ctx); },
   cmpAgo: x => { cmpA = x.d || null; draw(); }, cmpFrom: x => { cmpA = x.d; cmpB = null; draw(); scrollTo(0, 0); }, cmpReset: () => { cmpA = cmpB = null; draw(); },
   meal: x => { $('meal').value = x.m; ideaTurn = 0; $('q').value = ''; draw(); if (x.go) $('mealC').scrollIntoView({ behavior: 'smooth', block: 'center' }); }, cup: x => save(day, { water: +x.n <= (days[day]?.water || 0) ? +x.n - 1 : +x.n }),
   editLog: x => { const l = vals(days[day]?.food).filter(q => q.meal === x.m); openMeal({ n: '', meal: x.m, parts: l.map(({ id, at, meal, ...q }) => ({ t: FM.get(q.n)?.t || '?', ...q })) }, l.map(q => q.id)); },

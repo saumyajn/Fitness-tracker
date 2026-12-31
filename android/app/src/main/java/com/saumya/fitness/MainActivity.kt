@@ -29,6 +29,9 @@ import androidx.health.connect.client.PermissionController
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import com.google.mlkit.vision.barcode.common.Barcode
+import com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions
+import com.google.mlkit.vision.codescanner.GmsBarcodeScanning
 import java.io.ByteArrayInputStream
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
@@ -36,7 +39,7 @@ import kotlinx.coroutines.launch
 import org.json.JSONObject
 
 private const val HOST = "appassets.androidplatform.net" // Reserved by Google for in-app pages. Nothing is fetched from it.
-private const val API_HOST = "fitsphere-tracker.vercel.app" // Used only for sharing, and only once someone turns it on or adds a person.
+private const val API_HOST = "fitsphere-tracker.vercel.app" // Used for sharing with people someone adds, and to look up scanned barcodes.
 
 /** Shows the FitSphere pages packed in the app and passes them this phone's Health Connect data. */
 class MainActivity : ComponentActivity() {
@@ -143,6 +146,11 @@ class MainActivity : ComponentActivity() {
         web.evaluateJavascript("window.fitHealth&&fitHealth(JSON.parse(${JSONObject.quote(data.toString())}))", null)
     }
 
+    private fun scanned(code: String?, problem: String?) {
+        val arg = { s: String? -> if (s == null) "null" else JSONObject.quote(s) }
+        web.evaluateJavascript("window.fitScan&&fitScan(${arg(code)},${arg(problem)})", null)
+    }
+
     private fun applyBars() {
         web.evaluateJavascript("document.documentElement.style.setProperty('--st','${bars.first}');document.documentElement.style.setProperty('--sb','${bars.second}')", null)
     }
@@ -177,6 +185,18 @@ class MainActivity : ComponentActivity() {
             open(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), null))
         }
 
+        /** Opens Google's barcode scanner, which has its own camera screen, so this app needs no camera permission. */
+        @JavascriptInterface fun scan() = runOnUiThread {
+            val options = GmsBarcodeScannerOptions.Builder()
+                .setBarcodeFormats(Barcode.FORMAT_EAN_13, Barcode.FORMAT_EAN_8, Barcode.FORMAT_UPC_A, Barcode.FORMAT_UPC_E)
+                .enableAutoZoom()
+                .build()
+            GmsBarcodeScanning.getClient(this@MainActivity, options).startScan()
+                .addOnSuccessListener { scanned(it.rawValue, null) }
+                // On a phone's first use, Google Play downloads the scanner and reports that as a failure.
+                .addOnFailureListener { scanned(null, if (it.message.orEmpty().contains("download", ignoreCase = true)) "module" else "failed") }
+        }
+
         @JavascriptInterface fun save(name: String, type: String, text: String) = runOnUiThread { toSave = text; save.launch(name) }
     }
 
@@ -184,7 +204,7 @@ class MainActivity : ComponentActivity() {
         override fun onPageFinished(view: WebView, url: String) = applyBars()
 
         override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
-            if (request.url.scheme == "https" && request.url.host == API_HOST && request.url.path == "/api/share") return null // Goes to the network
+            if (request.url.scheme == "https" && request.url.host == API_HOST && (request.url.path == "/api/share" || request.url.path == "/api/food")) return null // Goes to the network
             val path = request.url.path.orEmpty().trimStart('/').ifEmpty { "index.html" }
             val file = if (request.url.host == HOST) runCatching { assets.open(path) }.getOrNull() else null
             if (file == null) return WebResourceResponse("text/plain", "utf-8", 404, "Not Found", emptyMap(), ByteArrayInputStream(ByteArray(0)))

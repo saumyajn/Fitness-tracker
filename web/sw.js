@@ -1,5 +1,5 @@
 // Keeps the website working offline. Always tries the network first, so updates show on the next visit.
-const CACHE = 'fitsphere-7';
+const CACHE = 'fitsphere-8';
 const FILES = ['./', 'styles.css', 'core.js', 'recipes.js', 'share.js', 'app.js', 'local.js', 'gabarito.woff2', 'figtree.woff2', 'icon-192.png', 'manifest.webmanifest', 'privacy.html'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES))); self.skipWaiting(); });
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== CACHE).map(x => caches.delete(x)))).then(() => self.clients.claim())));
