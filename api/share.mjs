@@ -13,6 +13,8 @@ async function redis(...commands) {
   return (await r.json()).map(x => { if (x.error) throw new Error('store'); return x.result; });
 }
 
+// A quick check that the service is live and its store answers
+export async function GET(req) { let store = false; try { if (url() && token()) { await redis(['PING']); store = true; } } catch { /* reported as false */ } return reply(req, 200, { live: true, store }); }
 export function OPTIONS(req) { return reply(req, 204); }
 export async function POST(req) {
   try {

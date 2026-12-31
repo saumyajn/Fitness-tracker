@@ -12,7 +12,7 @@
   const keyOf = async c => crypto.subtle.importKey('raw', await hash('fitsphere-key:' + c), 'AES-GCM', false, ['encrypt', 'decrypt']);
   const seal = async (c, x) => { const iv = crypto.getRandomValues(new Uint8Array(12)); return b64(iv) + '.' + b64(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await keyOf(c), enc.encode(JSON.stringify(x)))); };
   const open = async (c, s) => { const [iv, d] = s.split('.'); return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: un64(iv) }, await keyOf(c), un64(d)))); };
-  const call = async b => { let r; try { r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify(b) }); } catch { throw { code: 'offline' }; } let j = {}; try { j = await r.json(); } catch { /* not our server's answer */ } if (!r.ok) throw { code: j.error || (r.status === 404 ? 'setup' : 'failed') }; return j; };
+  const call = async b => { let r; try { r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify(b) }); } catch { if (navigator.onLine === false) throw { code: 'offline' }; let there = false; try { await fetch(API, { mode: 'no-cors', cache: 'no-store' }); there = true; } catch { /* really offline */ } throw { code: there ? 'down' : 'offline' }; } let j = {}; try { j = await r.json(); } catch { /* not our server's answer */ } if (!r.ok) throw { code: j.error || (r.status === 404 ? 'down' : 'failed') }; return j; };
   window.fitShare = {
     newCode, token, pretty, parse, link: c => `${SITE}/#join=${c}`,
     put: async (s, x) => call({ op: 'put', id: await idOf(s.code), tok: s.tok, data: await seal(s.code, x) }),

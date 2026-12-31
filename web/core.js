@@ -288,7 +288,7 @@ async function readTable(f){const buf=await f.arrayBuffer(),b=new Uint8Array(buf
 const COLS={date:['Date',/date|time|^day$|start/i,/zone|end|update|duration/i],name:['Person',/^(user|name|member|nick ?name|profile|person)/i,/id$/i],weight:['Weight',/weight|body ?mass(?! index)/i,/free|goal|target|ideal|standard|lean|control|unit/i],fat:['Body fat %',/body ?fat|fat ?(%|rate|percent|ratio)/i,/free|mass|visceral|subcut|weight/i],steps:['Steps',/steps?/i,/goal|cadence/i],active:['Active calories',/active.*(cal|energy)/i,/goal|total/i],type:['Workout type',/(exercise|workout|activity|sport).*(type|name)|^(exercise|workout|activity|sport)$/i,/^$/],min:['Workout minutes',/duration|minutes/i,/sleep/i],wk:['Workout calories',/^(total )?(calories|energy|kcal)|(exercise|workout).*(cal|energy)/i,/active|food|intake/i]};
 // Every other scale measurement in the file is kept under its own name.
 const SKIP=/date|time|zone|unit|remark|note|device|mac|serial|email|gender|sex|birth|height|name|user|member|^id$|^no\.?$|steps?|calories|workout|exercise|duration/i;
-function measure(head,raw,unit){let u=/%/.test(head+raw)?'%':/kcal/i.test(head+raw)?'kcal':/\blbs?\b|pound/i.test(head+' '+raw.replace(/\d/g,' '))?'lb':/kg/i.test(head+raw)?'kg':/mass|muscle weight|fat.?free/i.test(head)&&!/rate|index/i.test(head)?unit:'';
+function measure(head,raw,unit){let u=/%/.test(head+raw)?'%':/kcal/i.test(head+raw)?'kcal':/\blbs?\b|pound/i.test(head+' '+raw.replace(/\d/g,' '))?'lb':/kg/i.test(head+raw)?'kg':(/mass|muscle weight|fat.?free/i.test(head)||(/muscle|fat/i.test(head)&&/arm|leg|trunk|torso/i.test(head)))&&!/rate|index|ratio|percent|level|standard/i.test(head)?unit:'';
  let n=head.replace(/[(\[（].*?[)\]）]/g,' ').replace(/[%_/:.~$]/g,' ').replace(/\b(kg|lbs?|kcal)\b/gi,' ').replace(/\s+/g,' ').trim().toLowerCase();if(!n||n.length>50)return null;n=n[0].toUpperCase()+n.slice(1);n=n.replace(/^Bmi$/,'BMI').replace(/^Bmr$/,'BMR');
  const v=/\d/.test(raw)?fig(raw):null;if(v==null)return/type|grade|level|shape|status/i.test(head)&&/[a-z]/i.test(raw)?[n,{v:raw.slice(0,30),u:''}]:null;return[n,{v:Math.round(v*(u==='lb'?LB:1)*100)/100,u:u==='lb'?'kg':u}]}
 const TYPES={Rest:[],Pilates:['Core','Glutes'],Sculpt:['Core','Glutes','Legs','Shoulders'],'Strength class':['Legs','Glutes','Back','Chest','Shoulders'],Yoga:['Core'],Barre:['Legs','Glutes','Core'],Push:['Chest','Shoulders','Triceps'],Pull:['Back','Biceps'],Legs:['Legs','Glutes'],Upper:['Chest','Back','Shoulders','Biceps','Triceps'],Lower:['Legs','Glutes','Core'],'Full body':['Chest','Back','Shoulders','Legs','Glutes','Core'],'Chest and triceps':['Chest','Triceps'],'Back and biceps':['Back','Biceps'],'Shoulders and core':['Shoulders','Core'],Arms:['Biceps','Triceps'],Core:['Core'],Cardio:['Cardio']};
@@ -427,7 +427,7 @@ function weekRun(list, goal, now) { const c = {}; for (const w of list) if (coun
 const tally = list => { const c = {}; list.forEach(w => c[w.z || w.n] = (c[w.z || w.n] || 0) + 1); return Object.entries(c).sort((a, b) => b[1] - a[1]); };
 
 // ---------- Body composition ----------
-const METRIC_ORDER = ['Weight', 'Body fat', 'Muscle mass', 'Skeletal muscle', 'Fat-free mass', 'Fat mass', 'Waist', 'Hips', 'Thigh', 'Upper arm', 'BMI', 'Lean mass for height', 'Waist to height', 'Body water', 'Body water mass', 'Protein', 'Bone mass', 'Visceral fat', 'Subcutaneous fat', 'BMR', 'Metabolic age'];
+const METRIC_ORDER = ['Weight', 'Body fat', 'Muscle mass', 'Skeletal muscle', 'Fat-free mass', 'Fat mass', 'Waist', 'Hips', 'Thigh', 'Upper arm', 'BMI', 'Lean mass for height', 'Waist to height', 'Body water', 'Body water mass', 'Protein', 'Bone mass', 'Visceral fat', 'Subcutaneous fat', 'BMR', 'Metabolic age', ...['muscle', 'fat'].flatMap(t => ['Left arm', 'Right arm', 'Arms', 'Trunk', 'Left leg', 'Right leg', 'Legs'].map(k => k + ' ' + t))];
 const METRIC_INFO = {
   Weight: 'Everything together. It can move by a few pounds in a day from water and food alone.',
   'Body fat': 'The share of your weight that is fat.',
@@ -449,6 +449,8 @@ const METRIC_INFO = {
   'Visceral fat': "A rating of the fat around your organs, on the scale maker's own scale.",
   'Subcutaneous fat': 'Fat just under the skin.',
   BMR: 'Calories your body uses at complete rest.',
+  'Trunk muscle': 'Muscle in your chest, back and middle. If your scale leaves it out, this is total muscle minus arms and legs.',
+  'Trunk fat': 'Fat on your chest, back and middle. If your scale leaves it out, this is total fat minus arms and legs.',
   'Metabolic age': 'The age whose average BMR matches yours, by the scale maker’s formula.',
 };
 const ALIAS = [[/^(fat ?-?free (body )?(weight|mass)|lean (body )?mass|lean body weight)$/i, 'Fat-free mass'], [/^skeletal muscle( mass| rate| percentage)?$/i, 'Skeletal muscle'], [/^muscle( mass| weight)?$/i, 'Muscle mass'], [/^(body )?water( rate| percentage)?$/i, 'Body water'], [/^visceral fat( grade| index| level| rating)?$/i, 'Visceral fat'], [/^subcutaneous fat( rate| percentage)?$/i, 'Subcutaneous fat'], [/^bone( mass| weight)?$/i, 'Bone mass'], [/^protein( rate| percentage| mass)?$/i, 'Protein'], [/^(bmr|basal metabolic rate|basal metabolism)$/i, 'BMR'], [/^(metabolic|body|physical) age$/i, 'Metabolic age'], [/^(fat mass|body fat mass|fat weight)$/i, 'Fat mass'], [/^bmi$/i, 'BMI']];
@@ -458,8 +460,9 @@ function metricsOf(p, D) {
   const o = {}; if (!D) return o;
   if (D.kg) o.Weight = { v: +D.kg, u: 'kg' };
   if (D.fat) o['Body fat'] = { v: +D.fat, u: '%' };
-  for (const [k, x] of Object.entries(D.body || {})) if (x) { const n = canon(k); if (!o[n]) o[n] = { v: x.v, u: n === 'BMI' ? 'bmi' : x.u || '' }; }
+  for (const [k, x] of Object.entries(D.body || {})) if (x) { const n = partName(k) || canon(k); if (!o[n]) o[n] = { v: x.v, u: n === 'BMI' ? 'bmi' : x.u || '' }; }
   if (D.kg && D.fat) { o['Fat mass'] ??= { v: D.kg * D.fat / 100, u: 'kg', calc: 1 }; o['Fat-free mass'] ??= { v: D.kg * (1 - D.fat / 100), u: 'kg', calc: 1 }; }
+  fillParts(o);
   if (p?.cm && D.kg && D.fat) o['Lean mass for height'] = { v: D.kg * (1 - D.fat / 100) / (p.cm / 100) ** 2, u: 'idx', calc: 1 };
   if (p?.cm && D.body?.Waist) o['Waist to height'] = { v: D.body.Waist.v / p.cm, u: 'r', calc: 1 };
   if (D.kg && p?.cm) o.BMI ??= { v: D.kg / (p.cm / 100) ** 2, u: 'bmi', calc: 1 };
@@ -472,20 +475,24 @@ function partOf(n) {
   if (arm) return { t, k: side + 'arm' }; if (leg) return { t, k: side + 'leg' };
   return /trunk|torso|truck|trunc|abdom|midsection|\bcore\b|\btrun|chest and|upper body|body trunk|\bwaist\b/i.test(n) ? { t, k: 'trunk' } : null;
 }
-// Muscle or fat by body part. Falls back to total minus arms and legs when the scale leaves the trunk out.
-function partsOf(S, t) {
-  const o = {}; for (const n in S) { const q = partOf(n), a = S[n].filter(x => typeof x.v === 'number'); if (q?.t === t && a.length && !o[q.k]) o[q.k] = { n, a, u: a.at(-1).u }; }
-  const limbs = ['leftarm', 'rightarm', 'leftleg', 'rightleg', 'arm', 'leg'].filter(k => o[k]), all = limbs.length === 4 || (o.arm && o.leg), tot = S[t === 'muscle' ? 'Muscle mass' : 'Fat mass'];
-  if (!o.trunk && all && tot?.at(-1).u === 'kg' && limbs.every(k => o[k].u === 'kg')) {
-    const a = tot.map(x => { const v = limbs.map(k => o[k].a.find(y => y.d === x.d)?.v); return v.some(y => y == null) ? null : { d: x.d, v: x.v - v.reduce((p, q) => p + q, 0), u: 'kg', f: (x.v - v.reduce((p, q) => p + q, 0)) / x.v }; }).filter(Boolean);
-    if (a.length && a.every(x => x.f > .2 && x.f < .75)) o.trunk = { n: null, a, u: 'kg', est: 1 };
+const PARTS = { leftarm: 'Left arm', rightarm: 'Right arm', arm: 'Arms', trunk: 'Trunk', leftleg: 'Left leg', rightleg: 'Right leg', leg: 'Legs' };
+const partName = n => { const q = partOf(n); return q ? PARTS[q.k] + ' ' + q.t : null; };
+// Gives the parts a unit when the file had none, and works out the trunk when the scale left it out
+function fillParts(o) {
+  for (const t of ['muscle', 'fat']) {
+    const K = ['leftarm', 'rightarm', 'leftleg', 'rightleg', 'arm', 'leg'].map(k => PARTS[k] + ' ' + t).filter(k => typeof o[k]?.v === 'number'), T = 'Trunk ' + t; if (!K.length) continue;
+    const kg = k => o[k]?.u === 'kg' ? o[k].v : null, tot = t === 'fat' ? kg('Fat mass') : kg('Muscle mass') ?? (kg('Fat-free mass') ? kg('Fat-free mass') * .95 : kg('Skeletal muscle')), all = K.length === 4 || (K.length === 2 && K[0].startsWith('Arms')), sum = K.reduce((a, k) => a + o[k].v, 0); if (!tot) continue;
+    // Limbs hold roughly a third to two thirds of the total, which tells pounds from kilograms
+    if (all && K.every(k => !o[k].u)) { const f = [1, LB].find(f => sum * f / tot > .27 && sum * f / tot < .72); if (f) for (const k of [...K, T]) if (o[k]) o[k] = { ...o[k], v: o[k].v * f, u: 'kg' }; }
+    if (!o[T] && all && K.every(k => o[k].u === 'kg')) { const v = tot - K.reduce((a, k) => a + o[k].v, 0); if (v / tot > .2 && v / tot < .75) o[T] = { v, u: 'kg', calc: 1, est: 1 }; }
   }
-  return o;
 }
+// Muscle or fat by body part, as series
+function partsOf(S, t) { const o = {}; for (const k in PARTS) { const n = PARTS[k] + ' ' + t, a = S[n]?.filter(x => typeof x.v === 'number'); if (a?.length) o[k] = { n, a, u: a.at(-1).u, est: a.at(-1).est }; } return o; }
 const measured = D => !!(D && (D.kg || D.fat || Object.values(D.body || {}).some(Boolean)));
 function metricSeries(p, days) {
   const s = {};
-  for (const d of Object.keys(days).sort()) if (measured(days[d])) for (const [k, x] of Object.entries(metricsOf(p, days[d]))) (s[k] ??= []).push({ d, v: x.v, u: x.u });
+  for (const d of Object.keys(days).sort()) if (measured(days[d])) for (const [k, x] of Object.entries(metricsOf(p, days[d]))) (s[k] ??= []).push(x.est ? { d, v: x.v, u: x.u, est: 1 } : { d, v: x.v, u: x.u });
   for (const k in s) { const u = s[k].at(-1).u; s[k] = s[k].filter(x => x.u === u); }
   return s;
 }
@@ -542,8 +549,10 @@ function targetsOf(p, days, L = latestOf(p, days)) {
 // Compares a change with the goal: 1 toward it, -1 away from it, 0 steady, null when there is no goal for it
 const UP = /^(Muscle mass|Skeletal muscle|Fat-free mass|Lean mass for height)$|muscle/i;
 function heading(T, k, from, to) {
-  const t = T[k]; if (!t) return UP.test(k) && !/fat/i.test(k.replace('Fat-free', '')) ? (Math.abs(to - from) < Math.abs(from) * .01 ? 0 : to > from ? 1 : -1) : null;
-  if (Math.abs(to - t.v) <= t.e) return 1; if (UP.test(k) && to >= t.v) return 1; const a = Math.abs(from - t.v), b = Math.abs(to - t.v); return Math.abs(a - b) < t.e * .3 ? 0 : b < a ? 1 : -1;
+  // Muscle is judged by its own change, so losing it never looks like progress
+  if (UP.test(k)) return Math.abs(to - from) < Math.abs(from) * .01 ? 0 : to > from ? 1 : -1;
+  const t = T[k]; if (!t) return null; if (Math.abs(to - t.v) <= t.e) return 1;
+  const a = Math.abs(from - t.v), b = Math.abs(to - t.v); return Math.abs(a - b) < t.e * .3 ? 0 : b < a ? 1 : -1;
 }
 // What to do each week, from published guidance, adjusted to the person
 function weeklyPlan(p, days, list) {
