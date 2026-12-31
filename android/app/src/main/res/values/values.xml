@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">FitSphere</string>
+    <style name="App" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/ground</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:colorAccent">#C9341F</item>
+    </style>
+    <color name="icon_ground">#FFC93C</color>
+    <color name="ground">#FFC93C</color>
+</resources>

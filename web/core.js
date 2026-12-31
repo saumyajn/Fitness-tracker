@@ -1,0 +1,575 @@
+// Foods: name | serving | kcal | protein | carbs | fat | contains (v nothing from animals, d dairy, e egg, c chicken or turkey, f fish or seafood, m red meat)
+const FOODS=`Oatmeal, cooked|1 cup|158|6|27|3.2|v
+Greek yogurt, plain nonfat|3/4 cup|100|17|6|0.7|d
+Curd, plain whole milk|1 cup|149|8.5|11|8|d
+Milk, 2%|1 cup|122|8|12|4.8|d
+Milk, whole|1 cup|149|8|12|8|d
+Soy milk, unsweetened|1 cup|80|7|4|4|v
+Egg, boiled|1 large|78|6.3|0.6|5.3|e
+Scrambled eggs|2 eggs|182|12|2|13.5|de
+Toast, whole wheat|1 slice|81|4|14|1.1|v
+White bread|1 slice|75|2.5|14|1|v
+Bagel, plain|1 bagel|277|11|55|1.4|v
+Pancakes|2 medium|175|5|22|7.4|de
+Corn flakes|1 cup|100|2|24|0.1|v
+Granola|1/2 cup|298|9|32|15|v
+Banana|1 medium|105|1.3|27|0.4|v
+Apple|1 medium|95|0.5|25|0.3|v
+Orange|1 medium|62|1.2|15|0.2|v
+Mango|1 cup|99|1.4|25|0.6|v
+Blueberries|1 cup|84|1.1|21|0.5|v
+Strawberries|1 cup|49|1|12|0.5|v
+Grapes|1 cup|104|1.1|27|0.2|v
+Avocado|1/2 fruit|160|2|8.5|14.7|v
+Almonds|1 oz|164|6|6|14|v
+Peanuts, roasted|1 oz|166|7|6|14|v
+Peanut butter|2 tbsp|190|7|7|16|v
+Cashews|1 oz|157|5|9|12|v
+Hummus|1/4 cup|100|5|9|6|v
+Whey protein|1 scoop|120|24|3|1.5|d
+Protein bar|1 bar|200|20|22|7|d
+Cottage cheese, low-fat|1 cup|163|28|6|2.3|d
+Cheddar cheese|1 oz|114|7|0.4|9.4|d
+Paneer|100 g|300|19|4|23|d
+Tofu, firm|100 g|144|17|3|9|v
+Chicken breast, cooked|4 oz|187|35|0|4|c
+Chicken thigh, cooked|4 oz|237|29|0|12.4|c
+Ground turkey, cooked|4 oz|230|31|0|12|c
+Ground beef 85%, cooked|4 oz|284|29|0|17.5|m
+Steak, sirloin|4 oz|240|33|0|11|m
+Pork chop, cooked|4 oz|235|31|0|12|m
+Salmon, cooked|4 oz|234|25|0|14|f
+Tuna, canned in water|3 oz|99|22|0|0.7|f
+Shrimp, cooked|4 oz|112|27|0.2|0.3|f
+White rice, cooked|1 cup|205|4.3|45|0.4|v
+Brown rice, cooked|1 cup|216|5|45|1.8|v
+Quinoa, cooked|1 cup|222|8|39|3.6|v
+Pasta, cooked|1 cup|220|8|43|1.3|v
+Potato, baked|1 medium|161|4.3|37|0.2|v
+Sweet potato, baked|1 medium|103|2.3|24|0.2|v
+Roti|1 medium|110|3.5|20|2|v
+Naan|1 piece|262|8.7|45|5|d
+Paratha, plain|1 piece|258|5|36|10|d
+Idli|2 pieces|120|4|24|0.6|v
+Dosa, plain|1 medium|168|4|29|3.7|v
+Masala dosa|1 medium|330|7|50|11|v
+Poha|1 cup|250|5|43|7|v
+Upma|1 cup|250|6|38|8|v
+Sambar|1 cup|140|6|21|4|v
+Dal, cooked|1 cup|210|12|31|5|v
+Rajma curry|1 cup|240|13|36|5|v
+Chana masala|1 cup|280|12|40|9|v
+Palak paneer|1 cup|290|14|11|22|d
+Chicken curry|1 cup|290|27|10|16|c
+Butter chicken|1 cup|430|30|14|28|cd
+Chicken biryani|1 cup|290|16|35|9|c
+Vegetable biryani|1 cup|240|5|39|7|v
+Samosa|1 piece|260|4|28|15|v
+Mixed vegetable curry|1 cup|150|4|18|7|v
+Black beans, cooked|1 cup|227|15|41|0.9|v
+Lentil soup|1 cup|160|10|26|2.5|v
+Broccoli, cooked|1 cup|55|3.7|11|0.6|v
+Spinach, cooked|1 cup|41|5.3|6.8|0.5|v
+Green salad, no dressing|2 cups|35|2|7|0.4|v
+Olive oil|1 tbsp|119|0|0|13.5|v
+Butter|1 tbsp|102|0.1|0|11.5|d
+Ghee|1 tbsp|123|0|0|14|d
+Salad dressing, vinaigrette|2 tbsp|120|0|3|12|v
+Flour tortilla|1 medium|146|3.8|25|3.5|v
+Chicken burrito|1 burrito|650|38|70|23|cd
+Cheese pizza|1 slice|285|12|36|10|d
+Hamburger|1 burger|350|20|33|15|m
+French fries|1 medium|365|4|48|17|v
+Turkey sandwich|1 sandwich|330|24|38|9|cd
+Caesar salad with chicken|1 bowl|440|34|14|28|cdf
+Popcorn, air-popped|3 cups|93|3|19|1.1|v
+Potato chips|1 oz|152|2|15|10|v
+Dark chocolate|1 oz|170|2.2|13|12|d
+Ice cream, vanilla|1/2 cup|137|2.3|16|7.3|de
+Cookie, chocolate chip|1 medium|148|1.5|20|7.4|de
+Coffee, black|1 cup|2|0.3|0|0|v
+Chai with milk and sugar|1 cup|105|3|15|3.5|d
+Orange juice|1 cup|112|1.7|26|0.5|v
+Cola|12 oz|140|0|39|0|v
+Beer|12 oz|153|1.6|13|0|v
+Red wine|5 oz|125|0.1|3.8|0|v
+Moong dal chilla|1 medium|128|7.5|21|1.6|v
+Besan chilla|1 medium|150|7|17|6|v
+Pesarattu|1 medium|150|7|22|3.5|v
+Vegetable uttapam|1 medium|220|6|34|6.5|v
+Methi thepla|1 medium|130|3.5|18|5|d
+Ragi roti|1 medium|120|3|24|1.2|v
+Jowar roti|1 medium|110|3|22|1|v
+Whole wheat wrap|1 medium|130|4|22|3|v
+Low-fat paneer|100 g|160|20|6|6|d
+Paneer bhurji|1 small cup|173|10|10.5|10|d
+Paneer tikka|100 g|260|16|6|19|d
+Raita|1/2 cup|60|3|5|3|d
+Buttermilk (chaas)|1 cup|60|3.5|5|2.8|d
+Dal khichdi|1 cup|220|8|36|5|v
+Kala chana curry|1 cup|230|11|34|6|v
+Lobia curry|1 cup|210|12|32|4|v
+Vegetable pulao|1 cup|220|5|38|5|v
+Soya chunks, dry|30 g|103|15.6|10|0.2|v
+Soya chunks curry|1 cup|230|21|18|8|v
+Tofu and vegetable stir-fry|1 cup|210|15|12|12|v
+Tempeh|3 oz|163|17|7|9|v
+Edamame, shelled|1/2 cup|94|9|7|4|v
+Chickpeas, cooked|1/2 cup|135|7|22|2|v
+Roasted chana|1 oz|105|6|17|1.5|v
+Moong sprouts|1 cup|31|3.2|6.2|0.2|v
+Sprouts chaat|1 cup|140|9|24|1.5|v
+Makhana, roasted|1 cup|110|3|20|2|v
+Chia seeds|1 tbsp|58|2|5|3.7|v
+Vegetable soup|1 cup|80|3|14|1.5|v
+Paneer pizza|1 slice|313|15|34|13|d
+Chicken tikka pizza|1 slice|300|17|33|11|cd
+Chicken in tikka sauce, homemade|1 cup|300|32|11|14|cd
+Paneer tikka masala|1 cup|350|17|14|25|d
+MorningStar chik'n patty|1 patty|160|9|17|7|v
+Cheese slice|1 slice|70|4|1|5.5|d
+Lettuce and tomato|1/2 cup|12|0.7|2.5|0.1|v
+Chicken momos, steamed|1 piece|50|2.5|6.2|1.6|c
+Paneer momos, steamed|1 piece|45|2|5.5|1.7|d
+Vegetable momos, steamed|1 piece|38|1.2|6|1|v
+Pasta in tomato sauce|1 cup|220|8|41|2.5|v
+Chicken pasta in tomato sauce|1 cup|310|23|36|8|c
+Vegetable noodles|1 cup|240|6|36|8|v
+Chicken noodles|1 cup|290|18|33|9.5|c
+Egg whites|3 large|51|11|0.7|0.2|e
+Masala omelette|2 eggs|200|13|3|15|e
+Egg bhurji|2 eggs|210|13|4|16|e
+Egg curry|2 eggs|260|14|9|19|e
+Chicken tikka|4 oz|190|30|3|6|cd
+Grilled chicken salad|1 bowl|300|33|12|13|c
+Chicken wrap|1 wrap|380|30|35|13|c`.split('\n').map(l=>{const [n,s,k,p,c,f,t]=l.split('|');return{n,s,k:+k,p:+p,c:+c,f:+f,t}});
+const FM=new Map(FOODS.map(x=>[x.n,x]));
+// Meal ideas: title | meals | food*servings + ...
+const MEALS=`Oatmeal with banana and almonds|B|Oatmeal, cooked*1+Banana*1+Almonds*0.5
+Yogurt, blueberries and granola|BS|Greek yogurt, plain nonfat*1.5+Blueberries*0.5+Granola*0.5
+Eggs on toast with fruit|B|Scrambled eggs*1+Toast, whole wheat*2+Orange*1
+Idli with sambar|BD|Idli*2+Sambar*1
+Poha with curd|B|Poha*1+Curd, plain whole milk*0.5
+Tofu scramble on toast|B|Tofu, firm*1.5+Toast, whole wheat*2+Spinach, cooked*0.5
+Peanut butter banana toast|BS|Toast, whole wheat*1+Peanut butter*0.5+Banana*0.5
+Chicken, rice and broccoli|LD|Chicken breast, cooked*1.5+White rice, cooked*1+Broccoli, cooked*1
+Dal, roti and curd|LD|Dal, cooked*1+Roti*2+Curd, plain whole milk*0.5
+Rajma with rice|LD|Rajma curry*1+White rice, cooked*1
+Chana masala with roti|LD|Chana masala*1+Roti*2
+Palak paneer with roti|LD|Palak paneer*1+Roti*2
+Chicken curry with brown rice|LD|Chicken curry*1+Brown rice, cooked*1
+Salmon, sweet potato and spinach|LD|Salmon, cooked*1.25+Sweet potato, baked*1+Spinach, cooked*1
+Tofu quinoa bowl|LD|Tofu, firm*1.5+Quinoa, cooked*1+Broccoli, cooked*1
+Black bean and avocado tortillas|LD|Black beans, cooked*1+Flour tortilla*2+Avocado*0.5
+Shrimp pasta with salad|LD|Shrimp, cooked*1.25+Pasta, cooked*1.5+Olive oil*0.5+Green salad, no dressing*1
+Tuna and salad on toast|L|Tuna, canned in water*1.5+Toast, whole wheat*2+Green salad, no dressing*1
+Lentil soup with toast|LD|Lentil soup*1.5+Toast, whole wheat*1
+Turkey bowl with rice and beans|LD|Ground turkey, cooked*1+White rice, cooked*0.75+Black beans, cooked*0.5
+Cottage cheese and strawberries|S|Cottage cheese, low-fat*0.75+Strawberries*1
+Apple with peanut butter|S|Apple*1+Peanut butter*0.5
+Hummus with toast|S|Hummus*1+Toast, whole wheat*1
+Whey shake with banana|S|Whey protein*1+Banana*1
+Boiled eggs and grapes|S|Egg, boiled*2+Grapes*0.5
+Soy milk and almonds|S|Soy milk, unsweetened*1+Almonds*0.5
+Moong dal chilla with curd|B|Moong dal chilla*2+Curd, plain whole milk*0.5
+Besan chilla with paneer|B|Besan chilla*1+Low-fat paneer*0.75
+Pesarattu with sambar|B|Pesarattu*2+Sambar*0.5
+Paneer bhurji with toast|B|Low-fat paneer*0.5+Paneer bhurji*1+Toast, whole wheat*1
+Yogurt, oats, chia and berries|B|Greek yogurt, plain nonfat*1.5+Oatmeal, cooked*0.5+Chia seeds*1+Strawberries*0.5
+Cottage cheese on toast with fruit|B|Cottage cheese, low-fat*0.75+Toast, whole wheat*2+Strawberries*0.5
+Masala omelette with toast|B|Masala omelette*1+Toast, whole wheat*2
+Egg bhurji with roti|BD|Egg bhurji*1+Egg whites*0.5+Roti*1
+Upma with boiled eggs|B|Upma*0.75+Egg, boiled*2
+Egg white and spinach scramble|B|Egg whites*1+Egg, boiled*1+Spinach, cooked*0.5+Toast, whole wheat*1
+Soya chunks curry with roti|LD|Soya chunks curry*1+Roti*2
+Dal khichdi with paneer and salad|LD|Dal khichdi*1+Low-fat paneer*0.75+Green salad, no dressing*0.5
+Paneer tikka, roti and salad|LD|Paneer tikka*1+Roti*1+Green salad, no dressing*1
+Low-fat paneer quinoa bowl|LD|Low-fat paneer*1+Quinoa, cooked*1+Spinach, cooked*0.5
+Tofu stir-fry with brown rice|LD|Tofu and vegetable stir-fry*1.5+Brown rice, cooked*0.75
+Kala chana curry with rice and curd|LD|Kala chana curry*1+White rice, cooked*0.5+Curd, plain whole milk*0.5
+Lobia, jowar roti and curd|LD|Lobia curry*1+Jowar roti*2+Curd, plain whole milk*0.5
+Rajma, brown rice and curd|LD|Rajma curry*1+Brown rice, cooked*0.5+Curd, plain whole milk*0.5
+Chickpea, edamame and quinoa salad|L|Chickpeas, cooked*1+Edamame, shelled*1+Quinoa, cooked*0.5+Olive oil*0.5
+Tempeh rice bowl|LD|Tempeh*1.5+Brown rice, cooked*0.75+Broccoli, cooked*1
+Pulao, dal and raita|LD|Vegetable pulao*0.75+Dal, cooked*1+Raita*1
+Sambar rice with tofu|LD|Sambar*1.5+White rice, cooked*0.5+Tofu, firm*1
+Egg curry with roti|LD|Egg curry*1+Egg whites*0.5+Roti*1
+Chicken tikka, roti and salad|LD|Chicken tikka*1+Roti*2+Green salad, no dressing*1
+Chicken curry with roti|LD|Chicken curry*1+Roti*2
+Chicken tikka rice bowl|LD|Chicken tikka*1.25+White rice, cooked*0.75+Raita*1
+Grilled chicken salad with toast|LD|Grilled chicken salad*1+Toast, whole wheat*1
+Chicken wrap with fruit|L|Chicken wrap*1+Apple*1
+Chicken, quinoa and spinach|LD|Chicken breast, cooked*1.25+Quinoa, cooked*1+Spinach, cooked*1+Olive oil*0.5
+Chicken biryani with raita|LD*|Chicken biryani*1.5+Raita*1
+Vegetable biryani with raita and paneer|LD*|Vegetable biryani*1+Raita*1+Low-fat paneer*0.75
+Paneer pizza and salad|LD*|Paneer pizza*1.5+Green salad, no dressing*1
+Chicken tikka pizza and salad|LD*|Chicken tikka pizza*1.5+Green salad, no dressing*1
+Chicken in homemade tikka sauce with rice|LD*|Chicken in tikka sauce, homemade*1+White rice, cooked*0.75
+Chicken in homemade tikka sauce with roti|LD*|Chicken in tikka sauce, homemade*1+Roti*1.5
+Paneer tikka masala with roti|LD*|Paneer tikka masala*0.75+Roti*1.5+Green salad, no dressing*1
+MorningStar chik'n sandwich|LD*|MorningStar chik'n patty*1+Toast, whole wheat*2+Cheese slice*1+Lettuce and tomato*1
+Chicken momos with vegetable soup|LDS*|Chicken momos, steamed*7+Vegetable soup*1
+Paneer momos with edamame|LDS*|Paneer momos, steamed*6+Edamame, shelled*1
+Chicken pasta and salad|LD*|Chicken pasta in tomato sauce*1.25+Green salad, no dressing*1
+Paneer pasta in tomato sauce|LD*|Pasta in tomato sauce*1+Low-fat paneer*1+Spinach, cooked*0.5
+Chicken noodles with vegetables|LD*|Chicken noodles*1.25+Broccoli, cooked*1
+Vegetable noodles with tofu|LD*|Vegetable noodles*1+Tofu, firm*1.5
+Vegetable noodles with paneer|LD*|Vegetable noodles*1+Low-fat paneer*1
+Roasted chana and buttermilk|S|Roasted chana*1+Buttermilk (chaas)*1
+Sprouts chaat|S|Sprouts chaat*1
+Edamame|S|Edamame, shelled*1.5
+Low-fat paneer cubes and apple|S|Low-fat paneer*0.5+Apple*0.5
+Greek yogurt and berries|S|Greek yogurt, plain nonfat*1+Blueberries*0.5
+Makhana and milk|S|Makhana, roasted*0.5+Milk, 2%*1`.split('\n').map(l=>{const [n,m,r]=l.split('|');return mealOf({n,m:m.replace('*',''),...(m.includes('*')?{fav:1}:{}),parts:r.split('+').map(x=>{const i=x.lastIndexOf('*');return{...FM.get(x.slice(0,i)),q:+x.slice(i+1)}})})});
+// Adds up a meal and works out what it contains
+function mealOf(m){const s=k=>m.parts.reduce((t,x)=>t+(+x[k]||0)*x.q,0),t=new Set(m.parts.flatMap(x=>[...(x.t||'?')]));if(t.size>1)t.delete('v');return{...m,k:s('k'),p:s('p'),c:s('c'),f:s('f'),t:[...t].join('')}}
+// What each way of eating includes. The old codes a and e still work.
+const DIETS={veg:['Vegetarian','vd'],egg:['Vegetarian and eggs','vde'],chick:['Vegetarian, eggs and chicken','vdec'],pesc:['Vegetarian, eggs and fish','vdef'],cf:['Vegetarian, eggs, chicken and fish','vdecf'],a:['Everything','vdecfm'],v:['Vegan','v']};
+const dietOf=p=>DIETS[p.diet]?p.diet:p.diet==='e'?'veg':'a';
+const suits=(p,t)=>[...(t||'')].every(c=>c==='?'||DIETS[dietOf(p)][1].includes(c));
+// Rough kinds, so a swap offers bread for bread and a main dish for a main dish. The first match wins.
+const KINDS = [['drink', /coffee|chai|juice|\bcola|beer|wine|^milk|soy milk|buttermilk/i], ['treat', /cookie|ice cream|chocolate|chips|fries|samosa|popcorn|makhana|protein bar|whey|roasted chana|pancakes/i], ['meal', /momos|noodles|pasta in|burrito|pizza|hamburger|sandwich|caesar|chicken wrap|chicken salad|biryani|khichdi|masala dosa/i], ['bread', /toast|bread|bagel|roti|naan|paratha|tortilla|wrap|thepla|idli|dosa|chilla|pesarattu|uttapam/i], ['grain', /rice|quinoa|pasta|potato|poha|upma|pulao|oatmeal|flakes|granola/i], ['fruit', /banana|apple|orange|mango|berries|grapes/i], ['side', /broccoli|spinach|green salad|mixed vegetable|vegetable soup|sprouts$/i], ['fat', /olive oil|butter$|ghee|dressing|avocado|almond|peanut|cashew|chia|hummus/i], ['dairy', /yogurt|curd|raita|cottage|cheddar/i]];
+const kindOf = n => /butter chicken/i.test(n) ? 'main' : (KINDS.find(k => k[1].test(n)) || ['main'])[0];
+// Whole things come in halves, spoonable things in quarters
+const step=x=>/momos/i.test(x.n)?1:/medium|large|slice|piece|egg|wrap|burrito|sandwich|burger|bowl|patty/i.test(x.s)?.5:.25;
+const snap=(x,q)=>Math.max(step(x),Math.round(q/step(x))*step(x));
+// Effort values (METs) are from the 2024 Compendium where it lists the activity. Sculpt and barre aren't listed, so they use similar ones.
+const CLASSES=['Pilates','Sculpt','Strength class','Yoga','Barre'];
+const METS={Pilates:2.8,Sculpt:3.8,'Strength class':3.5,Barre:2.8,'Walking, brisk':4.3,'Strength training':3.5,Running:9.8,Jogging:7,Cycling:6.8,'HIIT or circuits':8,Yoga:2.5,Swimming:5.8,Elliptical:5,Rowing:4.8,'Stair climbing':8,Hiking:6,Badminton:5.5,Cricket:4.8,Tennis:7.3,Basketball:6.5,Soccer:7,Dancing:5,Other:4};
+const LB=0.45359237,num=v=>v===''||v==null||!isFinite(v)?null:+v,pad=n=>String(n).padStart(2,'0');
+const iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()),addDay=(s,n)=>{const [y,m,d]=s.split('-').map(Number);return iso(new Date(y,m-1,d+n))};
+const vals=o=>Object.entries(o||{}).filter(([,v])=>v).map(([id,v])=>({id,...v})).sort((a,b)=>(a.at||0)-(b.at||0));
+const eaten=day=>vals(day?.food).reduce((t,x)=>{for(const k of 'kpcf')t[k]+=(+x[k]||0)*(+x.q||0);return t},{k:0,p:0,c:0,f:0});
+const wkcal=(type,min,kg)=>Math.round(Math.max(0,(METS[type]||4)-1)*(kg||70)*min/60);
+// Age comes from the birthday, so it stays right every year. Older profiles have only a birth year.
+function ageOf(p){const n=new Date();if(!p.bday)return p.born?n.getFullYear()-p.born:null;const [y,m,d]=p.bday.split('-').map(Number);return n.getFullYear()-y-((n.getMonth()+1)*100+n.getDate()<m*100+d?1:0)}
+// Daily target. No numbers for under-18s, pregnancy or missing measurements.
+function target(p,kg,day){
+ const age=ageOf(p);
+ if(age!=null&&age<18)return{none:'Under 18, so there is no calorie target. Growing children need advice from their doctor.'};
+ if(p.preg)return{none:'No calorie target during pregnancy or breastfeeding. Needs change, so ask your clinician.'};
+ if(!kg||!p.cm||!age)return{none:'Add height and weight to get a target.'};
+ const bmr=10*kg+6.25*p.cm-5*age+(p.sex==='m'?5:-161),bmi=kg/(p.cm/100)**2,w=vals(day?.work).reduce((t,x)=>t+(+x.k||0),0),dev=num(day?.active);
+ const move=dev!=null?bmr*.2+dev:bmr*((p.act||1.2)-1),burn=bmr+move+(dev!=null?0:w);let adj=+p.goal||0,why=dev!=null?'Movement uses the active calories from your watch or phone for this day.':w?'Includes '+Math.round(w)+' from workouts.':'Rises when you log a workout.';
+ if(adj<0&&bmi<18.5){adj=0;why='Your weight is already below the healthy range for your height, so this keeps it steady. A doctor can help. '+why}
+ // A fixed 500 is a mild cut for a big person and a harsh one for a small person, so it is capped at a fifth of what they burn.
+ if(adj<0&&-adj>burn*.2){adj=-burn*.2;why='Your cut is limited to a fifth of what you burn, because you are smaller than the average that "500 less" is based on. '+why}
+ // Never below resting needs plus the energy spent in workouts
+ const rest=Math.max(p.sex==='m'?1500:1200,bmr),min=Math.min(burn,rest+(dev!=null?0:w));let k=burn+adj;if(k<min-1){k=min;why='Kept at what your body needs at rest'+(w&&dev==null?', plus your workout':'')+'. Eating less than that costs muscle and energy. '+why}
+ if(k<rest&&adj<0)k=rest;
+ const pr=1.6*Math.min(kg,(p.asian?25:27)*(p.cm/100)**2),f=k*.3/9;return{k:Math.round(k),burn:Math.round(burn),bmr:Math.round(bmr),move:Math.round(move),work:dev!=null?0:Math.round(w),cut:Math.round(k-burn),p:Math.round(pr),f:Math.round(f),c:Math.round(Math.max(0,k-pr*4-f*9)/4),why};
+}
+// Meals that suit the person and fit what is left. Their own saved meals come first and are never resized. "turn" shows the next set.
+function ideasFor(p,t,ate,meal,had=0,mine=[],turn=0){
+ const likes=(p.likes||'').toLowerCase().split(',').map(s=>s.trim()).filter(Boolean),loved=m=>likes.some(s=>(m.n+' '+m.parts.map(x=>x.n).join(' ')).toLowerCase().includes(s));
+ const code=meal[0],skip=(p.avoid||'').toLowerCase().split(',').map(s=>s.trim()).filter(Boolean),fine=m=>m.m.includes(code)&&suits(p,m.t)&&!skip.some(s=>(m.n+' '+m.parts.map(x=>x.n).join(' ')).toLowerCase().includes(s));
+ const own=mine.map(m=>({...mealOf(m),own:1})).filter(m=>m.m.includes(code)),day=Math.floor(Date.now()/864e5),pick=l=>{const n=Math.max(1,Math.ceil(l.length/6)),i=turn%n;return[...(turn?[]:own),...l.slice(i*6,i*6+6)]};
+ let l=MEALS.filter(fine);if(!t.k)return{budget:null,list:pick(l.sort((a,b)=>loved(b)-loved(a)||(b.fav||0)-(a.fav||0))),more:l.length>6};
+ const left=t.k-ate.k,b=Math.min(left,t.k*{B:.25,L:.3,D:.32,S:.12}[code]-had),want=Math.max(0,t.p-ate.p)/Math.max(left,1);
+ if(b<120)return{budget:b,list:[...own,...l.sort((x,y)=>x.k-y.k).slice(0,3)],more:false};
+ l=l.map(m=>{let s=/sandwich/i.test(m.n)?1:Math.max(.5,Math.min(1.75,b/m.k)),r;do{r=mealOf({...m,parts:m.parts.map(x=>({...x,q:snap(x,x.q*s)}))});s-=.1}while(s>.4&&r.k>left);return{...r,sc:s+.1}});
+ const wob=m=>parseInt(hash(m.n+day),36)%100/250;// small daily shuffle, so the same meal isn't always first
+ const score=m=>Math.abs(m.k-b)/b+Math.max(0,want-m.p/m.k)*9+Math.abs(m.sc-1)*.2+wob(m)*(m.fav?2:1)-(loved(m)?1.2:0)-(m.fav?.22:0);
+ return{budget:b,list:pick(l.sort((x,y)=>score(x)-score(y))),more:l.length>6};
+}
+// CSV
+function parseCSV(s){s=s.replace(/^\uFEFF/,'');const h=s.slice(0,s.search(/[\r\n]|$/)),D=['\t',';',','].sort((a,b)=>h.split(b).length-h.split(a).length)[0],R=[];let r=[],c='',q=false;
+ for(let i=0;i<s.length;i++){const x=s[i];if(q){if(x==='"'){if(s[i+1]==='"'){c+='"';i++}else q=false}else c+=x}else if(x==='"')q=true;else if(x===D){r.push(c.trim());c=''}else if(x==='\n'){r.push(c.trim());R.push(r);r=[];c=''}else if(x!=='\r')c+=x}
+ r.push(c.trim());R.push(r);return R.filter(r=>r.some(Boolean))}
+// Excel (.xlsx) is a zip of XML files. Returns one table per sheet.
+async function parseXLSX(buf){const v=new DataView(buf),u=new Uint8Array(buf),dec=new TextDecoder;let e=buf.byteLength-22;while(e>=0&&v.getUint32(e,true)!==0x06054b50)e--;if(e<0)throw Error('zip');
+ const at={};for(let i=0,p=v.getUint32(e+16,true);i<v.getUint16(e+10,true);i++){const n=v.getUint16(p+28,true);at[dec.decode(u.subarray(p+46,p+46+n))]={m:v.getUint16(p+10,true),z:v.getUint32(p+20,true),o:v.getUint32(p+42,true)};p+=46+n+v.getUint16(p+30,true)+v.getUint16(p+32,true)}
+ const xml=async n=>{const f=at[n];if(!f)return null;const s=f.o+30+v.getUint16(f.o+26,true)+v.getUint16(f.o+28,true),d=u.subarray(s,s+f.z);return new DOMParser().parseFromString(f.m?await new Response(new Blob([d]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text():dec.decode(d),'text/xml')};
+ const all=(x,t)=>[...x.getElementsByTagNameNS('*',t)],txt=x=>all(x,'t').map(t=>t.textContent).join(''),ss=await xml('xl/sharedStrings.xml'),S=ss?all(ss,'si').map(txt):[],out=[];
+ for(const n of Object.keys(at).filter(n=>/^xl\/worksheets\/[^/]+\.xml$/.test(n)).sort((a,b)=>parseInt(a.match(/\d+/)||0)-parseInt(b.match(/\d+/)||0))){const R=[];for(const r of all(await xml(n),'row')){const o=[];let i=0;for(const c of all(r,'c')){const L=(c.getAttribute('r')||'').match(/^[A-Z]+/);if(L)i=[...L[0]].reduce((a,x)=>a*26+x.charCodeAt(0)-64,0)-1;const t=c.getAttribute('t'),w=all(c,'v')[0]?.textContent??'';o[i++]=(t==='s'?S[+w]??'':t==='inlineStr'?txt(c):w).trim()}if(o.some(Boolean))R.push(Array.from(o,x=>x||''))}out.push(R)}return out}
+// Any supported file to rows, starting at the header row.
+async function readTable(f){const buf=await f.arrayBuffer(),b=new Uint8Array(buf);let T;if(b[0]===0x50&&b[1]===0x4b)T=await parseXLSX(buf);else if(b[0]===0xd0&&b[1]===0xcf)throw Error('old');else{const s=new TextDecoder(b[0]===0xff&&b[1]===0xfe?'utf-16le':'utf-8').decode(buf);T=/^\s*</.test(s)?[...new DOMParser().parseFromString(s,'text/html').querySelectorAll('table')].map(t=>[...t.rows].map(r=>[...r.cells].map(c=>c.textContent.trim()))):[parseCSV(s)]}
+ for(const t of T)for(let i=0;i<Math.min(t.length,20);i++){const g=guess(t[i]);if(g.date>=0&&['weight','steps','active','min'].some(k=>g[k]>=0)){const n=Math.max(...t.slice(i).map(r=>r.length));return t.slice(i).map(r=>Array.from({length:n},(_,j)=>r[j]||''))}}return T.find(t=>t.length)||[]}
+const COLS={date:['Date',/date|time|^day$|start/i,/zone|end|update|duration/i],name:['Person',/^(user|name|member|nick ?name|profile|person)/i,/id$/i],weight:['Weight',/weight|body ?mass(?! index)/i,/free|goal|target|ideal|standard|lean|control|unit/i],fat:['Body fat %',/body ?fat|fat ?(%|rate|percent|ratio)/i,/free|mass|visceral|subcut|weight/i],steps:['Steps',/steps?/i,/goal|cadence/i],active:['Active calories',/active.*(cal|energy)/i,/goal|total/i],type:['Workout type',/(exercise|workout|activity|sport).*(type|name)|^(exercise|workout|activity|sport)$/i,/^$/],min:['Workout minutes',/duration|minutes/i,/sleep/i],wk:['Workout calories',/^(total )?(calories|energy|kcal)|(exercise|workout).*(cal|energy)/i,/active|food|intake/i]};
+// Every other scale measurement in the file is kept under its own name.
+const SKIP=/date|time|zone|unit|remark|note|device|mac|serial|email|gender|sex|birth|height|name|user|member|^id$|^no\.?$|steps?|calories|workout|exercise|duration/i;
+function measure(head,raw,unit){let u=/%/.test(head+raw)?'%':/kcal/i.test(head+raw)?'kcal':/\blbs?\b|pound/i.test(head+' '+raw.replace(/\d/g,' '))?'lb':/kg/i.test(head+raw)?'kg':/mass|muscle weight|fat.?free/i.test(head)&&!/rate|index/i.test(head)?unit:'';
+ let n=head.replace(/[(\[（].*?[)\]）]/g,' ').replace(/[%_/:.~$]/g,' ').replace(/\b(kg|lbs?|kcal)\b/gi,' ').replace(/\s+/g,' ').trim().toLowerCase();if(!n||n.length>50)return null;n=n[0].toUpperCase()+n.slice(1);n=n.replace(/^Bmi$/,'BMI').replace(/^Bmr$/,'BMR');
+ const v=/\d/.test(raw)?fig(raw):null;if(v==null)return/type|grade|level|shape|status/i.test(head)&&/[a-z]/i.test(raw)?[n,{v:raw.slice(0,30),u:''}]:null;return[n,{v:Math.round(v*(u==='lb'?LB:1)*100)/100,u:u==='lb'?'kg':u}]}
+const TYPES={Rest:[],Pilates:['Core','Glutes'],Sculpt:['Core','Glutes','Legs','Shoulders'],'Strength class':['Legs','Glutes','Back','Chest','Shoulders'],Yoga:['Core'],Barre:['Legs','Glutes','Core'],Push:['Chest','Shoulders','Triceps'],Pull:['Back','Biceps'],Legs:['Legs','Glutes'],Upper:['Chest','Back','Shoulders','Biceps','Triceps'],Lower:['Legs','Glutes','Core'],'Full body':['Chest','Back','Shoulders','Legs','Glutes','Core'],'Chest and triceps':['Chest','Triceps'],'Back and biceps':['Back','Biceps'],'Shoulders and core':['Shoulders','Core'],Arms:['Biceps','Triceps'],Core:['Core'],Cardio:['Cardio']};
+// Sunday first
+const PRESETS={'Full body, 3 days':['Rest','Full body','Rest','Full body','Rest','Full body','Rest'],'Push, pull, legs, 3 days':['Rest','Push','Rest','Pull','Rest','Legs','Rest'],'Upper and lower, 4 days':['Rest','Upper','Lower','Rest','Upper','Lower','Rest'],'One area a day, 5 days':['Rest','Chest and triceps','Back and biceps','Legs','Shoulders and core','Arms','Rest'],'Push, pull, legs, 6 days':['Rest','Push','Pull','Legs','Push','Pull','Legs']};
+const planOn=(p,d)=>p?.split?.[new Date(d+'T12:00').getDay()]||null;
+const guess=h=>Object.fromEntries(Object.entries(COLS).map(([k,[,y,n]])=>[k,h.findIndex(x=>y.test(x)&&!n.test(x))]));
+const fig=s=>{s=String(s??'').trim();if(/^-?\d{1,3}(,\d{3})+(\.\d+)?/.test(s))s=s.replace(/,/g,'');else s=s.replace(/(\d),(\d)/,'$1.$2');const m=s.match(/-?\d+(\.\d+)?/);return m?+m[0]:null};
+const mins=s=>{const m=String(s||'').match(/^(\d+):(\d+)(?::(\d+))?$/);return m?(m[3]!=null?+m[1]*60+ +m[2]+m[3]/60:+m[1]+m[2]/60):fig(s)};
+function when(s,dmy){s=String(s||'').trim();let m,y,mo,d;const t=(s.match(/(\d{1,2}):(\d{2})/)||[0,0,0]);let hh=+t[1]+(/pm/i.test(s)&&+t[1]<12?12:0)-(/\bam/i.test(s)&&+t[1]===12?12:0);
+ if(/^[3-6]\d{4}(\.\d+)?$/.test(s)){const n=Math.round(+s*1440),x=new Date(Date.UTC(1899,11,30)+n*6e4);return{d:x.toISOString().slice(0,10),t:n%1440}} // Excel date number
+ if(/^\d{10}(\d{3})?$/.test(s)){const x=new Date(s.length===10?s*1e3:+s);return{d:iso(x),t:x.getHours()*60+x.getMinutes()}}
+ if(m=s.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/)){[,y,mo,d]=m.map(Number);if(/T.*(Z|[+-]\d\d:?\d\d)$/.test(s)){const x=new Date(s);if(!isNaN(x))return{d:iso(x),t:x.getHours()*60+x.getMinutes()}}}
+ else if(m=s.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{2,4})/)){let a=+m[1],b=+m[2];y=+m[3]<100?2000+ +m[3]:+m[3];[mo,d]=dmy?[b,a]:[a,b]}
+ else{const x=new Date(s);if(isNaN(x)||!/\d{4}/.test(s))return null;y=x.getFullYear();mo=x.getMonth()+1;d=x.getDate()}
+ const x=new Date(y,mo-1,d);if(x.getMonth()!==mo-1||x.getDate()!==d||y<1990||x>new Date(Date.now()+864e5))return null;return{d:iso(x),t:hh*60+ +t[2]}}
+const hash=s=>{let h=5381;for(const c of s)h=(h*33^c.charCodeAt(0))>>>0;return h.toString(36)};
+function readRows(rows,map,o){ // -> {pid:{date:patch}}
+ const h=rows[0],B=rows.slice(1),g=(r,k)=>map[k]>=0?r[map[k]]:'',out={},st={ok:0,bad:0,who:new Set};
+ const dmy=o.order==='auto'?B.some(r=>/^(1[3-9]|2\d|3[01])[-/.]/.test(g(r,'date'))):o.order==='dmy',hw=h[map.weight]||'';
+ const F=B.map(r=>fig(g(r,'fat'))),frac=F.some(x=>x>0)&&F.every(x=>x==null||x<=1);
+ B.forEach((r,i)=>{const w=when(g(r,'date'),dmy);if(!w){st.bad++;return}let pid=o.pid;const nm=g(r,'name');if(nm){const p=o.people.find(p=>p.name.trim().toLowerCase()===nm.toLowerCase());if(!p){st.who.add(nm);return}pid=p.id}
+  const D=((out[pid]??={})[w.d]??={d:w.d}),raw=g(r,'weight');let v=fig(raw),used=false;
+  if(v>0){const u=o.unit!=='auto'?o.unit:/lb|pound/i.test(raw+hw)?'lb':/kg|kilo/i.test(raw+hw)?'kg':/lb|pound/i.test(r.join(' '))?'lb':/\bkg\b/i.test(r.join(' '))?'kg':(st.guess=true,o.fallback);v*=u==='lb'?LB:1;if(v>=5&&v<=400&&(D._t==null||w.t>=D._t)){D._t=w.t;D.kg=Math.round(v*100)/100;used=true;if(F[i]>0)D.fat=Math.round(F[i]*(frac?1000:10))/10;D.body={};h.forEach((x,j)=>{if(j===map.weight||j===map.fat||j===map.date||j===map.name||SKIP.test(x)||!r[j])return;const m=measure(x,r[j],u);if(m)D.body[m[0]]=m[1]})}}
+  v=fig(g(r,'steps'));if(v>=0&&v!=null){D.steps=Math.round((D.steps||0)+v);used=true}
+  v=fig(g(r,'active'));if(v>=0&&v!=null){D.active=Math.round((D.active||0)+v);used=true}
+  const ty=g(r,'type'),mi=mins(g(r,'min'));if(ty&&mi>0&&mi<=1440){(D.work??={})['i'+hash(ty+g(r,'date'))]={n:ty.slice(0,60),m:Math.round(mi),k:Math.round(fig(g(r,'wk'))??wkcal(ty,mi,o.kg)),at:i,note:'Imported'};used=true}
+  used?st.ok++:st.bad++});
+ for(const p of Object.values(out))for(const [d,x] of Object.entries(p)){delete x._t;if(Object.keys(x).length<2)delete p[d]}
+ return{out,...st,days:Object.values(out).reduce((t,p)=>t+Object.keys(p).length,0)}}
+
+// ---------- Strength training ----------
+const MUSCLES = ['Chest', 'Back', 'Shoulders', 'Biceps', 'Triceps', 'Legs', 'Glutes', 'Core'];
+// name | main muscle | also works
+const EXERCISES = `Bench press|Chest|Triceps,Shoulders
+Incline bench press|Chest|Shoulders,Triceps
+Dumbbell bench press|Chest|Triceps,Shoulders
+Incline dumbbell press|Chest|Shoulders,Triceps
+Machine chest press|Chest|Triceps
+Cable fly|Chest|
+Pec deck|Chest|
+Push-up|Chest|Triceps,Core
+Dip|Chest|Triceps
+Deadlift|Back|Glutes,Legs
+Barbell row|Back|Biceps
+Dumbbell row|Back|Biceps
+Seated cable row|Back|Biceps
+Lat pulldown|Back|Biceps
+Pull-up|Back|Biceps
+Chin-up|Back|Biceps
+T-bar row|Back|Biceps
+Back extension|Back|Glutes
+Overhead press|Shoulders|Triceps
+Dumbbell shoulder press|Shoulders|Triceps
+Arnold press|Shoulders|Triceps
+Lateral raise|Shoulders|
+Rear delt fly|Shoulders|Back
+Face pull|Shoulders|Back
+Upright row|Shoulders|
+Shrug|Back|Shoulders
+Barbell curl|Biceps|
+Dumbbell curl|Biceps|
+Hammer curl|Biceps|
+Preacher curl|Biceps|
+Cable curl|Biceps|
+Triceps pushdown|Triceps|
+Overhead triceps extension|Triceps|
+Skull crusher|Triceps|
+Close-grip bench press|Triceps|Chest
+Squat|Legs|Glutes,Core
+Front squat|Legs|Glutes,Core
+Goblet squat|Legs|Glutes
+Leg press|Legs|Glutes
+Hack squat|Legs|Glutes
+Lunge|Legs|Glutes
+Bulgarian split squat|Legs|Glutes
+Step-up|Legs|Glutes
+Leg extension|Legs|
+Leg curl|Legs|
+Calf raise|Legs|
+Romanian deadlift|Glutes|Legs,Back
+Hip thrust|Glutes|Legs
+Glute bridge|Glutes|
+Cable kickback|Glutes|
+Hip abduction|Glutes|
+Kettlebell swing|Glutes|Back,Core
+Crunch|Core|
+Cable crunch|Core|
+Hanging leg raise|Core|
+Russian twist|Core|
+Ab wheel rollout|Core|
+Sit-up|Core|`.split('\n').map(l => { const [n, m, s] = l.split('|'); return { n, m, s: s ? s.split(',') : [] }; });
+const ROUTINES = {
+  Push: ['Bench press', 'Overhead press', 'Incline dumbbell press', 'Lateral raise', 'Triceps pushdown'],
+  Pull: ['Lat pulldown', 'Barbell row', 'Seated cable row', 'Face pull', 'Barbell curl'],
+  Legs: ['Squat', 'Romanian deadlift', 'Leg press', 'Leg curl', 'Calf raise'],
+  Upper: ['Bench press', 'Barbell row', 'Overhead press', 'Lat pulldown', 'Dumbbell curl', 'Triceps pushdown'],
+  Lower: ['Squat', 'Romanian deadlift', 'Lunge', 'Leg extension', 'Calf raise', 'Cable crunch'],
+  'Full body': ['Squat', 'Bench press', 'Seated cable row', 'Overhead press', 'Romanian deadlift', 'Crunch'],
+  'Chest and triceps': ['Bench press', 'Incline dumbbell press', 'Cable fly', 'Triceps pushdown', 'Skull crusher'],
+  'Back and biceps': ['Lat pulldown', 'Barbell row', 'Seated cable row', 'Barbell curl', 'Hammer curl'],
+  'Shoulders and core': ['Overhead press', 'Lateral raise', 'Rear delt fly', 'Hanging leg raise', 'Cable crunch'],
+  Arms: ['Barbell curl', 'Triceps pushdown', 'Hammer curl', 'Overhead triceps extension'],
+  Core: ['Hanging leg raise', 'Cable crunch', 'Russian twist'],
+};
+// Estimated one-rep max (Epley). Less reliable above 12 reps, so those sets don't count.
+const oneRep = (w, r) => !(w > 0) || !(r >= 1) || r > 12 ? 0 : r === 1 ? w : w * (1 + r / 30);
+const sessionsOf = days => Object.keys(days).sort().flatMap(d => vals(days[d].work).map(w => ({ d, ...w })));
+function exerciseInfo(name, own = []) { return [...EXERCISES, ...own].find(x => x.n.toLowerCase() === String(name).toLowerCase()) || { n: name, m: null, s: [] }; }
+function lastSets(list, name) { for (let i = list.length - 1; i >= 0; i--) { const e = (list[i].ex || []).find(x => x.n === name); if (e && e.s.length) return { d: list[i].d, s: e.s }; } return null; }
+function bestOf(list, name) {
+  const b = { one: 0, w: 0, set: null, d: null };
+  for (const x of list) for (const e of x.ex || []) if (e.n === name) for (const s of e.s) { const o = oneRep(s.w, s.r); if (o > b.one) Object.assign(b, { one: o, set: s, d: x.d }); b.w = Math.max(b.w, s.w || 0); }
+  return b;
+}
+const volume = ex => (ex || []).reduce((t, e) => t + e.s.reduce((a, s) => a + (s.w || 0) * (s.r || 0), 0), 0);
+// Sets per muscle. The main muscle gets a full set, helpers get half. Workouts logged without sets count as sessions.
+function muscleLoad(list, own) {
+  const o = Object.fromEntries(MUSCLES.map(m => [m, { sets: 0, days: new Set(), last: null }]));
+  const hit = (m, n, d) => { if (!o[m]) return; o[m].sets += n; o[m].days.add(d); if (!o[m].last || d > o[m].last) o[m].last = d; };
+  for (const x of list) {
+    if (x.ex?.length) for (const e of x.ex) { const i = exerciseInfo(e.n, own); if (i.m) hit(i.m, e.s.length, x.d); i.s.forEach(m => hit(m, e.s.length / 2, x.d)); }
+    else (x.f || TYPES[x.z] || TYPES[x.n] || []).forEach(m => hit(m, 0, x.d));
+  }
+  return o;
+}
+// Pilates, yoga and barre are tracked, but only loaded work counts as strength training.
+const isStrength = w => !!w.ex?.length || (!!w.z && !['Cardio', 'Rest', 'Pilates', 'Yoga', 'Barre'].includes(w.z)) || (!w.z && /strength|sculpt|weight ?lift/i.test(w.n || ''));
+// Phones record short walks as sessions, and those shouldn't fill a workout goal.
+const countsAs = w => w.m >= 10 && !(/^walk/i.test(w.n || '') && w.m < 30);
+const isClass = w => CLASSES.includes(w.z || w.n);
+// Monday of the week a day is in
+const monday = d => addDay(d, -((new Date(d + 'T12:00').getDay() + 6) % 7));
+// Weeks in a row that met the goal. The current week counts once it is met, and doesn't break the run before that.
+function weekRun(list, goal, now) { const c = {}; for (const w of list) if (countsAs(w)) (c[monday(w.d)] ??= new Set()).add(w.d + w.id); let n = 0, k = monday(now); if ((c[k]?.size || 0) >= goal) n++; for (k = addDay(k, -7); (c[k]?.size || 0) >= goal; k = addDay(k, -7)) n++; return { now: c[monday(now)]?.size || 0, run: n }; }
+const tally = list => { const c = {}; list.forEach(w => c[w.z || w.n] = (c[w.z || w.n] || 0) + 1); return Object.entries(c).sort((a, b) => b[1] - a[1]); };
+
+// ---------- Body composition ----------
+const METRIC_ORDER = ['Weight', 'Body fat', 'Muscle mass', 'Skeletal muscle', 'Fat-free mass', 'Fat mass', 'Waist', 'Hips', 'Thigh', 'Upper arm', 'BMI', 'Lean mass for height', 'Waist to height', 'Body water', 'Body water mass', 'Protein', 'Bone mass', 'Visceral fat', 'Subcutaneous fat', 'BMR', 'Metabolic age'];
+const METRIC_INFO = {
+  Weight: 'Everything together. It can move by a few pounds in a day from water and food alone.',
+  'Body fat': 'The share of your weight that is fat.',
+  'Muscle mass': 'All muscle, including organs, as estimated by the scale.',
+  'Skeletal muscle': 'The muscle you move with, and the kind that training builds.',
+  'Fat-free mass': 'Everything except fat: muscle, bone, water and organs.',
+  'Fat mass': 'The weight of your fat: body fat % times weight.',
+  Waist: 'Measured with a tape halfway between your lowest rib and hip bone, after breathing out. It often shows change that weight hides.',
+  Hips: 'Measured with a tape around the widest part.',
+  Thigh: 'Measured with a tape around the widest part. Use the same leg each time.',
+  'Upper arm': 'Measured with a tape halfway up, arm relaxed. Use the same arm each time.',
+  'Lean mass for height': 'Fat-free mass divided by height squared. It is a fair way to compare muscle between short and tall people.',
+  'Waist to height': 'Your waist divided by your height. Keeping it under half your height is a simple health check at any size.',
+  BMI: 'Weight relative to height. It cannot tell muscle from fat.',
+  'Body water': 'The share of your weight that is water. It shifts with drinking, salt and exercise.',
+  'Body water mass': 'The weight of the water in your body.',
+  Protein: 'The share of your weight that is protein, mostly in muscle.',
+  'Bone mass': 'Estimated bone mineral weight. It changes very slowly.',
+  'Visceral fat': "A rating of the fat around your organs, on the scale maker's own scale.",
+  'Subcutaneous fat': 'Fat just under the skin.',
+  BMR: 'Calories your body uses at complete rest.',
+  'Metabolic age': 'The age whose average BMR matches yours, by the scale maker’s formula.',
+};
+const ALIAS = [[/^(fat ?-?free (body )?(weight|mass)|lean (body )?mass|lean body weight)$/i, 'Fat-free mass'], [/^skeletal muscle( mass| rate| percentage)?$/i, 'Skeletal muscle'], [/^muscle( mass| weight)?$/i, 'Muscle mass'], [/^(body )?water( rate| percentage)?$/i, 'Body water'], [/^visceral fat( grade| index| level| rating)?$/i, 'Visceral fat'], [/^subcutaneous fat( rate| percentage)?$/i, 'Subcutaneous fat'], [/^bone( mass| weight)?$/i, 'Bone mass'], [/^protein( rate| percentage| mass)?$/i, 'Protein'], [/^(bmr|basal metabolic rate|basal metabolism)$/i, 'BMR'], [/^(metabolic|body|physical) age$/i, 'Metabolic age'], [/^(fat mass|body fat mass|fat weight)$/i, 'Fat mass'], [/^bmi$/i, 'BMI']];
+const canon = n => (ALIAS.find(([r]) => r.test(n)) || [0, n])[1];
+// Every measurement for one day, named consistently, with the simple ones worked out when the scale didn't send them.
+function metricsOf(p, D) {
+  const o = {}; if (!D) return o;
+  if (D.kg) o.Weight = { v: +D.kg, u: 'kg' };
+  if (D.fat) o['Body fat'] = { v: +D.fat, u: '%' };
+  for (const [k, x] of Object.entries(D.body || {})) if (x) { const n = canon(k); if (!o[n]) o[n] = { v: x.v, u: n === 'BMI' ? 'bmi' : x.u || '' }; }
+  if (D.kg && D.fat) { o['Fat mass'] ??= { v: D.kg * D.fat / 100, u: 'kg', calc: 1 }; o['Fat-free mass'] ??= { v: D.kg * (1 - D.fat / 100), u: 'kg', calc: 1 }; }
+  if (p?.cm && D.kg && D.fat) o['Lean mass for height'] = { v: D.kg * (1 - D.fat / 100) / (p.cm / 100) ** 2, u: 'idx', calc: 1 };
+  if (p?.cm && D.body?.Waist) o['Waist to height'] = { v: D.body.Waist.v / p.cm, u: 'r', calc: 1 };
+  if (D.kg && p?.cm) o.BMI ??= { v: D.kg / (p.cm / 100) ** 2, u: 'bmi', calc: 1 };
+  return o;
+}
+// Which body part and tissue a scale's column is about, whatever it calls it
+function partOf(n) {
+  const t = /muscle|lean/i.test(n) ? 'muscle' : /fat/i.test(n) && !/free/i.test(n) ? 'fat' : null; if (!t) return null;
+  const side = /\b(left|l)\b/i.test(n) ? 'left' : /\b(right|r)\b/i.test(n) ? 'right' : '', arm = /\barms?\b|upper (limb|extrem)|\bhands?\b/i.test(n), leg = /\blegs?\b|lower (limb|extrem)|\b(foot|feet|thighs?)\b/i.test(n);
+  if (arm) return { t, k: side + 'arm' }; if (leg) return { t, k: side + 'leg' };
+  return /trunk|torso|truck|trunc|abdom|midsection|\bcore\b|\btrun|chest and|upper body|body trunk|\bwaist\b/i.test(n) ? { t, k: 'trunk' } : null;
+}
+// Muscle or fat by body part. Falls back to total minus arms and legs when the scale leaves the trunk out.
+function partsOf(S, t) {
+  const o = {}; for (const n in S) { const q = partOf(n), a = S[n].filter(x => typeof x.v === 'number'); if (q?.t === t && a.length && !o[q.k]) o[q.k] = { n, a, u: a.at(-1).u }; }
+  const limbs = ['leftarm', 'rightarm', 'leftleg', 'rightleg', 'arm', 'leg'].filter(k => o[k]), all = limbs.length === 4 || (o.arm && o.leg), tot = S[t === 'muscle' ? 'Muscle mass' : 'Fat mass'];
+  if (!o.trunk && all && tot?.at(-1).u === 'kg' && limbs.every(k => o[k].u === 'kg')) {
+    const a = tot.map(x => { const v = limbs.map(k => o[k].a.find(y => y.d === x.d)?.v); return v.some(y => y == null) ? null : { d: x.d, v: x.v - v.reduce((p, q) => p + q, 0), u: 'kg', f: (x.v - v.reduce((p, q) => p + q, 0)) / x.v }; }).filter(Boolean);
+    if (a.length && a.every(x => x.f > .2 && x.f < .75)) o.trunk = { n: null, a, u: 'kg', est: 1 };
+  }
+  return o;
+}
+const measured = D => !!(D && (D.kg || D.fat || Object.values(D.body || {}).some(Boolean)));
+function metricSeries(p, days) {
+  const s = {};
+  for (const d of Object.keys(days).sort()) if (measured(days[d])) for (const [k, x] of Object.entries(metricsOf(p, days[d]))) (s[k] ??= []).push({ d, v: x.v, u: x.u });
+  for (const k in s) { const u = s[k].at(-1).u; s[k] = s[k].filter(x => x.u === u); }
+  return s;
+}
+const metricSort = k => { const i = METRIC_ORDER.indexOf(k); return i < 0 ? 99 : i; };
+const dayGap = (a, b) => Math.round((new Date(b + 'T12:00') - new Date(a + 'T12:00')) / 864e5);
+// Change between the average of the first few and last few readings, which hides day-to-day water swings.
+function shift(a) {
+  const x = a.filter(q => typeof q.v === 'number'); if (x.length < 2) return null;
+  const q = Math.max(1, Math.min(3, Math.floor(x.length / 2))), avg = l => l.reduce((t, y) => t + y.v, 0) / l.length, from = avg(x.slice(0, q)), to = avg(x.slice(-q));
+  return { from, to, by: to - from, pct: (to / from - 1) * 100, days: dayGap(x[0].d, x.at(-1).d), n: x.length };
+}
+// ---------- Personal ranges and goals ----------
+// Body fat: Gallagher et al. 2000, by sex and age. BMI: WHO, with the lower cut-offs NICE uses for Asian and some other backgrounds.
+// Lean mass for height: Kyle et al. 2003. Waist to height: NICE NG246. Adults only, and not during pregnancy.
+function fatRange(p) { const a = Math.max(20, ageOf(p) || 30), i = a < 40 ? 0 : a < 60 ? 1 : 2; return p.sex === 'm' ? [[8, 20, 25], [11, 22, 28], [13, 25, 30]][i] : [[21, 33, 39], [23, 34, 40], [24, 36, 42]][i]; }
+const adultOk = p => { const a = ageOf(p); return !p.preg && a != null && a >= 18; };
+// Bands for a measurement: where each starts, its name, and its tone (0 good, 1 watch, 2 act)
+function bandsOf(p, k) {
+  if (!adultOk(p)) return null; const [lo, hi, vhi] = fatRange(p), b = p.asian ? [18.5, 23, 27.5] : [18.5, 25, 30], f = p.sex === 'm' ? [16.7, 19.8] : [14.6, 16.8];
+  if (k === 'Body fat') return { min: Math.max(0, lo - 9), max: vhi + 9, cut: [lo, hi, vhi], names: ['Below healthy', 'Healthy', 'Above healthy', 'Well above'], tone: [1, 0, 1, 2], u: '%' };
+  if (k === 'BMI') return { min: 15, max: b[2] + 6, cut: b, names: ['Underweight', 'Healthy', 'Overweight', 'Obesity range'], tone: [2, 0, 1, 2], u: 'bmi' };
+  if (k === 'Lean mass for height') return { min: f[0] - 3, max: f[1] + 4, cut: f, names: ['Low', 'Typical', 'Above typical'], tone: [1, 0, 0], u: 'idx' };
+  if (k === 'Waist to height') return { min: .35, max: .68, cut: [.4, .5, .6], names: ['Low', 'Healthy', 'Raised', 'High'], tone: [1, 0, 1, 2], u: 'r' };
+  return null;
+}
+const bandAt = (b, v) => b.cut.filter(c => v >= c).length;
+function rangeOf(p, k, v) { const b = typeof v === 'number' && bandsOf(p, k); return b ? b.names[bandAt(b, v)] : null; }
+// The latest value of everything, even when it was measured on different days
+function latestOf(p, days) { const s = metricSeries(p, days), o = {}; for (const k in s) o[k] = s[k].at(-1); return o; }
+// The middle of the healthy band for a measurement
+function middle(p, k) { const b = bandsOf(p, k), i = b?.tone.indexOf(0); return b ? (b.cut[i - 1] + b.cut[i]) / 2 : null; }
+// The goal is the middle of the green ranges, reached by losing fat while keeping or adding muscle, never by losing muscle.
+function suggest(p, days) {
+  const L = latestOf(p, days), kg = L.Weight?.v, bf = L['Body fat']?.v, h2 = (p.cm / 100) ** 2;
+  if (!adultOk(p)) return { kind: 'none', head: p.preg ? 'No body goals during pregnancy or breastfeeding' : 'No body goals under 18', text: p.preg ? 'Your care team can tell you what is right for you now.' : 'Growing bodies need food and movement, not weight targets.' };
+  if (!kg || !p.cm) return { kind: 'need', head: 'Add your weight and height first', text: 'Then FitSphere can suggest a goal that fits your height, age and sex.' };
+  const top = p.asian ? 22.9 : 24.9, wt = [18.5 * h2, top * h2], [lo, hi] = fatRange(p), bmi = kg / h2, mW = middle(p, 'BMI') * h2, mF = (lo + hi) / 2, who = p.sex === 'm' ? 'men' : 'women', lean = bf ? kg * (1 - bf / 100) : null, r = { wt, bf: [lo, hi], who, bmi, mW, mF, kg, now: bf || null };
+  const out = (kind, head, text, gw, gf, goal) => { const fat = bf && gf ? gw * gf / 100 - kg * bf / 100 : null, mus = bf && gf ? gw * (1 - gf / 100) - lean : null, by = gw - kg, wk = Math.abs(by) > .5 ? Math.ceil(Math.abs(by) / (by < 0 ? kg * .005 : .2)) : 0, step = by < -.05 * kg - 1 ? kg * .95 : null; return { ...r, kind, head, text, gw, gf, goal, fat, mus: Math.abs(mus || 0) < .15 ? 0 : mus, by, weeks: Math.max(wk, mus > .15 ? Math.ceil(mus / .12) : 0), step }; };
+  if (bmi < 18.5) return out('gain', 'Gain a little, slowly', 'Your weight is below the healthy range for your height. Build up with enough food and strength training. If you didn’t mean to lose weight, see a doctor.', Math.min(mW, 19.5 * h2), null, 250);
+  if (bf && bf < lo) return out('hold', 'No cutting: get back into the green', `Your body fat is below the healthy range for ${who} your age.` + (p.sex === 'm' ? '' : ' If your periods become irregular or stop, see a doctor. It can be a sign of eating too little for your training.'), Math.max(kg, lean / (1 - (lo + 1) / 100)), lo + 1, 250);
+  if (!bf) { if (kg > mW * 1.03) return out('lose', 'Toward the middle of the green', 'This uses weight alone. Add your body fat to get a target that protects your muscle.', mW, null, -250); return out('keep', 'Your weight is in a good place', 'Add your body fat to get a target for fat and muscle too.', kg, null, 0); }
+  if (bf <= mF + 1) return out('keep', 'You’re at the healthy middle', `Your body fat is at or better than the middle of the healthy range for ${who} your age. Lower isn’t healthier from here, so put your effort into getting stronger.`, kg, bf, 0);
+  // Same muscle at the middle body fat. If that weight would be too light for the height, stay heavier and add muscle instead.
+  const w = lean / (1 - mF / 100), gw = Math.min(kg, Math.max(w, Math.min(kg, mW * .97)));
+  if (kg - gw < 1) return out('recomp', 'Same weight, more muscle', `Your weight is right for your height. Reaching the middle of the body fat range means swapping some fat for muscle, not getting lighter.`, kg, mF, 0);
+  return out('lose', bf < hi ? 'From the edge to the middle' : 'Into the middle of the green', bf < hi ? `You’re already in the healthy range. The middle gives you more room, so normal ups and downs don’t push you out. It’s optional.` : `The middle of the range, not its edge, so normal ups and downs don’t push you back out. What you lose should be fat, not muscle.`, gw, mF, -250);
+}
+// Where each measurement is heading: the goal the person set, or the suggested one
+function targetsOf(p, days, L = latestOf(p, days)) {
+  const g = suggest(p, days), o = {}; if (!g.gw || !L.Weight) return o; const h2 = (p.cm / 100) ** 2, gw = p.gw || g.gw, gf = p.gf || g.gf, bf = L['Body fat']?.v, lean = bf ? L.Weight.v * (1 - bf / 100) : null, set = (k, v, e) => { if (v != null && L[k] && typeof L[k].v === 'number') o[k] = { v, e }; };
+  set('Weight', gw, .5); set('BMI', gw / h2, .2); if (gf && bf) { set('Body fat', gf, .5); set('Fat mass', gw * gf / 100, .4); const l = Math.max(lean, gw * (1 - gf / 100)), up = l / lean; set('Fat-free mass', l, .3); set('Lean mass for height', l / h2, .12); if (L['Muscle mass']?.u === 'kg') set('Muscle mass', L['Muscle mass'].v * up, .3); }
+  const mr = middle(p, 'Waist to height'); if (mr && L['Waist to height']) { const v = Math.min(L['Waist to height'].v, mr); set('Waist to height', v, .005); set('Waist', v * p.cm, .8); } return o;
+}
+// Compares a change with the goal: 1 toward it, -1 away from it, 0 steady, null when there is no goal for it
+const UP = /^(Muscle mass|Skeletal muscle|Fat-free mass|Lean mass for height)$|muscle/i;
+function heading(T, k, from, to) {
+  const t = T[k]; if (!t) return UP.test(k) && !/fat/i.test(k.replace('Fat-free', '')) ? (Math.abs(to - from) < Math.abs(from) * .01 ? 0 : to > from ? 1 : -1) : null;
+  if (Math.abs(to - t.v) <= t.e) return 1; if (UP.test(k) && to >= t.v) return 1; const a = Math.abs(from - t.v), b = Math.abs(to - t.v); return Math.abs(a - b) < t.e * .3 ? 0 : b < a ? 1 : -1;
+}
+// What to do each week, from published guidance, adjusted to the person
+function weeklyPlan(p, days, list) {
+  const now = iso(new Date()), L = latestOf(p, days), kg = L.Weight?.v, t = target(p, kg, null), d = dietOf(p), veg = !/[cfm]/.test(DIETS[d][1]), age = ageOf(p), W = list.filter(w => w.d > addDay(now, -7)), st = W.filter(isStrength).length, s = Array.from({ length: 7 }, (_, i) => days[addDay(now, -1 - i)]?.steps).filter(x => x != null), av = s.length > 2 ? s.reduce((a, b) => a + b, 0) / s.length : null, o = [];
+  o.push(['Strength', `${Math.min(st, 3)} of 3 this week`, st / 3, 'Two is the guideline minimum. Sculpt and Strength classes count. ' + (p.sex === 'm' ? '' : 'Women gain muscle and strength from it at about the same relative rate as men.')]);
+  if (t.k) o.push(['Protein', `${t.p} g a day`, null, `About ${Math.round(t.p / 4)} g at each of 3 meals and a snack. More than 1.6 g per kg adds no further muscle for most people.`]);
+  if (av != null) { const g = av >= 8000 ? av : Math.min(8000, Math.round((av + 1000) / 500) * 500); o.push(['Steps', av >= 8000 ? 'Keep it up' : `${g.toLocaleString()} a day`, Math.min(1, av / g), `You average ${Math.round(av).toLocaleString()}.`]); }
+  if (p.sex !== 'm' && age >= 19 && age <= 50) o.push(['Iron', veg ? 'Needs extra attention' : '18 mg a day', null, (veg ? 'Women your age need 18 mg a day, and up to 1.8 times that without meat. ' : 'Women your age need more than twice what men do. ') + 'Eat lentils, beans, tofu or greens with something high in vitamin C, such as lemon, tomato or orange. Take a supplement only if a blood test says so.']);
+  if (d === 'v' || d === 'veg') o.push(['Vitamin B12', '2.4 mcg a day', null, d === 'v' ? 'Plants don’t reliably provide it. Use fortified foods or a supplement.' : 'Milk, curd and paneer provide some. Ask for it in your next blood test.']);
+  o.push(['Sleep', '7 hours or more', null, 'Muscle repairs while you rest.']); return o;
+}
+// Why the calorie number is what it is, next to the "typical" adult that public advice assumes
+function calorieStory(p, kg) {
+  const t = target({ ...p, goal: 0 }, kg, null); if (!t.k) return null; const m = p.sex === 'm', ref = target({ ...p, goal: 0, cm: m ? 177.8 : 162.6 }, m ? 69.9 : 57.2, null), gap = Math.round((ref.k - t.k) / 10) * 10;
+  return { t, gap, ref: m ? '5 ft 10, 154 lb man' : '5 ft 4, 126 lb woman' };
+}
+// What happened to muscle while training. Careful wording: a home scale can't prove cause.
+function muscleStory(p, days, from, list, show) {
+  const D = Object.fromEntries(Object.entries(days).filter(([d]) => d >= from)), s = metricSeries(p, D);
+  // A percentage rises just because fat falls, so compare the weight of the muscle.
+  if (s['Skeletal muscle']?.[0].u === '%') s['Skeletal muscle'] = s['Skeletal muscle'].filter(x => D[x.d].kg).map(x => ({ d: x.d, v: D[x.d].kg * x.v / 100, u: 'kg' }));
+  const key = ['Skeletal muscle', 'Muscle mass', 'Fat-free mass'].find(k => s[k]?.length > 1), c = key && shift(s[key]), lifts = list.filter(w => w.d >= from && isStrength(w)).length, kinds = tally(list.filter(w => w.d >= from && (isClass(w) || isStrength(w)))), all = kinds.reduce((a, k) => a + k[1], 0), n = !all ? 'no classes or strength work logged' : (all === 1 ? '1 session' : all + ' sessions') + ' (' + kinds.slice(0, 4).map(([k, q]) => q + ' ' + k).join(', ') + ')';
+  if (!c || c.days < 14) return { head: 'Not enough weigh-ins yet', text: `This needs two weigh-ins with body fat or muscle at least 14 days apart. You have ${n} in this period.` };
+  const amt = s[key][0].u === '%' ? Math.abs(c.by).toFixed(1) + ' points' : show(Math.abs(c.by)), often = lifts >= c.days / 7, over = `over ${c.days} days with ${n}`, name = key === 'Fat-free mass' ? 'Fat-free mass' : key;
+  const fat = s['Fat mass'] && shift(s['Fat mass']), fatTxt = fat && Math.abs(fat.pct) >= 3 ? ` Fat mass went ${fat.by < 0 ? 'down' : 'up'} ${show(Math.abs(fat.by))}.` : '';
+  if (Math.abs(c.pct) < 1) return { head: name + ' held steady', text: `It changed by less than 1% ${over}.${fatTxt} ${fat && fat.by < 0 && Math.abs(fat.pct) >= 3 ? 'Keeping muscle while losing fat is a good result.' : often ? 'That is normal. Visible change usually takes months.' : 'Regular strength training is what moves it.'}` };
+  if (c.by > 0) return { head: `${name} is up ${amt}`, text: `That is ${over}.${fatTxt} ${often ? 'It fits with your training, though part of it can be water.' : 'With little strength training logged, water is a more likely reason than new muscle.'}` };
+  return { head: `${name} is down ${amt}`, text: `That is ${over}.${fatTxt} ${often ? 'It can be water. If it keeps going down, check that you eat enough protein and rest between sessions.' : 'Regular strength training and enough protein help keep muscle.'}` };
+}

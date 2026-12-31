@@ -1,0 +1,9 @@
+<!-- Foreground of the adaptive icon: a ball with a barbell. Everything important sits in the middle 66dp. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#FFFAF0" android:pathData="M54,54m-31,0a31,31 0,1 1,62 0a31,31 0,1 1,-62 0" />
+    <path android:fillColor="#FF8468" android:pathData="M54,54m-28,0a28,28 0,1 1,56 0a28,28 0,1 1,-56 0" />
+    <path android:fillColor="#FFBE2E" android:pathData="M27.9,64H80.1A28,28 0,0 1,27.9 64z" />
+    <path android:strokeColor="#FFFAF0" android:strokeWidth="1.8" android:pathData="M27.9,64H80.1" />
+    <path android:strokeColor="#2B1233" android:strokeWidth="3.4" android:strokeLineCap="round" android:pathData="M39,48H69" />
+    <path android:strokeColor="#2B1233" android:strokeWidth="4" android:strokeLineCap="round" android:pathData="M43,41.5V54.5M65,41.5V54.5M38,44V52M70,44V52" />
+</vector>
