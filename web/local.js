@@ -58,7 +58,16 @@
     setTimeout(() => URL.revokeObjectURL(a.href), 60000);
   };
   const PATH = /^(people|foods|exercises|meals|friends)\/[\w-]+(\/days\/\d{4}-\d\d-\d\d|\/live\/now)?$/;
+  const all = s => Promise.all([wrap(s.getAllKeys()), wrap(s.getAll())]).then(([k, v]) => new Map(k.map((x, i) => [x, v[i]])));
   window.fitStore = {
+    valid: p => PATH.test(p), onChange: f => listeners.add(f), all: () => docs,
+    // Reads everything, lets plan() decide, and writes the result in one step, so nothing typed meanwhile is lost.
+    async merge(plan) {
+      let out; const t = idb.transaction('docs', 'readwrite'), s = t.objectStore('docs'), end = new Promise((ok, no) => { t.oncomplete = ok; t.onerror = t.onabort = () => no(fail(t.error)); }); end.catch(() => {});
+      const now = await all(s); try { out = plan(now); } catch (e) { t.abort(); throw e; }
+      out.put.forEach(([k, v]) => s.put(v, k)); out.del.forEach(k => s.delete(k)); await end;
+      if (out.put.length || out.del.length) { out.put.forEach(([k, v]) => docs.set(k, v)); out.del.forEach(k => docs.delete(k)); fire(); bus?.postMessage(1); } return out;
+    },
     open, doc, collection: p => query(p), saveFile,
     backup: () => JSON.stringify({ app: 'family-fitness', saved: new Date().toISOString(), docs: [...docs] }),
     // Checks the whole file before writing anything. Throws if it isn't a FitSphere copy.

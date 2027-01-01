@@ -40,6 +40,7 @@ import org.json.JSONObject
 
 private const val HOST = "appassets.androidplatform.net" // Reserved by Google for in-app pages. Nothing is fetched from it.
 private const val API_HOST = "fitsphere-tracker.vercel.app" // Used for sharing with people someone adds, and to look up scanned barcodes.
+private val API_PATHS = setOf("/api/share", "/api/food", "/api/sync")
 
 /** Shows the FitSphere pages packed in the app and passes them this phone's Health Connect data. */
 class MainActivity : ComponentActivity() {
@@ -204,7 +205,7 @@ class MainActivity : ComponentActivity() {
         override fun onPageFinished(view: WebView, url: String) = applyBars()
 
         override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
-            if (request.url.scheme == "https" && request.url.host == API_HOST && (request.url.path == "/api/share" || request.url.path == "/api/food")) return null // Goes to the network
+            if (request.url.scheme == "https" && request.url.host == API_HOST && request.url.path in API_PATHS) return null // Goes to the network
             val path = request.url.path.orEmpty().trimStart('/').ifEmpty { "index.html" }
             val file = if (request.url.host == HOST) runCatching { assets.open(path) }.getOrNull() else null
             if (file == null) return WebResourceResponse("text/plain", "utf-8", 404, "Not Found", emptyMap(), ByteArrayInputStream(ByteArray(0)))
