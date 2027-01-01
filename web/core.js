@@ -524,21 +524,28 @@ function rangeOf(p, k, v) { const b = typeof v === 'number' && bandsOf(p, k); re
 function latestOf(p, days) { const s = metricSeries(p, days), o = {}; for (const k in s) o[k] = s[k].at(-1); return o; }
 // The middle of the healthy band for a measurement
 function middle(p, k) { const b = bandsOf(p, k), i = b?.tone.indexOf(0); return b ? (b.cut[i - 1] + b.cut[i]) / 2 : null; }
-// The goal is the middle of the green ranges, reached by losing fat while keeping or adding muscle, never by losing muscle.
-function suggest(p, days) {
-  const L = latestOf(p, days), kg = L.Weight?.v, bf = L['Body fat']?.v, h2 = (p.cm / 100) ** 2;
-  if (!adultOk(p)) return { kind: 'none', head: p.preg ? 'No body goals during pregnancy or breastfeeding' : 'No body goals under 18', text: p.preg ? 'Your care team can tell you what is right for you now.' : 'Growing bodies need food and movement, not weight targets.' };
-  if (!kg || !p.cm) return { kind: 'need', head: 'Add your weight and height first', text: 'Then FitSphere can suggest a goal that fits your height, age and sex.' };
-  const top = p.asian ? 22.9 : 24.9, wt = [18.5 * h2, top * h2], [lo, hi] = fatRange(p), bmi = kg / h2, mW = middle(p, 'BMI') * h2, mF = (lo + hi) / 2, who = p.sex === 'm' ? 'men' : 'women', lean = bf ? kg * (1 - bf / 100) : null, r = { wt, bf: [lo, hi], who, bmi, mW, mF, kg, now: bf || null };
+// Four goals to choose from. Body fat comes from the healthy range for the person's sex and age (Gallagher 2000);
+// athletic sits at the lean edge, where ACE's "athletes" and "fitness" groups meet, with more muscle than is typical (Kyle 2003).
+const LEVELS = { top: ['Top of healthy', 'The smallest change that puts you inside the healthy range.'], mid: ['Middle of healthy', 'Room on both sides, so normal ups and downs don’t matter.'], low: ['Lean end of healthy', 'Lighter and leaner, still inside the healthy range.'], ath: ['Athletic', 'Lean with more muscle than most. Takes the most training, and patience.'] };
+function levelFat(p, l) { const [lo, hi] = fatRange(p), m = p.sex === 'm'; return l === 'top' ? hi - 1 : l === 'low' ? lo + (m ? 4 : 1) : l === 'ath' ? lo + (m ? (lo < 10 ? 4 : 2) : 0) : (lo + hi) / 2; }
+// A goal is reached by losing fat while keeping or adding muscle, never by losing muscle.
+function suggest(p, days, level = p.gl || 'mid') {
+  const L = latestOf(p, days), kg = L.Weight?.v, bf = L['Body fat']?.v, h2 = (p.cm / 100) ** 2, l = LEVELS[level] ? level : 'mid', m = p.sex === 'm';
+  if (!adultOk(p)) return { kind: 'none', level: l, head: p.preg ? 'No body goals during pregnancy or breastfeeding' : 'No body goals under 18', text: p.preg ? 'Your care team can tell you what is right for you now.' : 'Growing bodies need food and movement, not weight targets.' };
+  if (!kg || !p.cm) return { kind: 'need', level: l, head: 'Add your weight and height first', text: 'Then FitSphere can work out a goal that fits your height, age and sex.' };
+  const top = p.asian ? 22.9 : 24.9, wt = [18.5 * h2, top * h2], [lo, hi] = fatRange(p), bmi = kg / h2, mW = middle(p, 'BMI') * h2, t = levelFat(p, l), who = m ? 'men' : 'women', lean = bf ? kg * (1 - bf / 100) : null, r = { level: l, wt, bf: [lo, hi], who, bmi, kg, now: bf || null };
   const out = (kind, head, text, gw, gf, goal) => { const fat = bf && gf ? gw * gf / 100 - kg * bf / 100 : null, mus = bf && gf ? gw * (1 - gf / 100) - lean : null, by = gw - kg, wk = Math.abs(by) > .5 ? Math.ceil(Math.abs(by) / (by < 0 ? kg * .005 : .2)) : 0, step = by < -.05 * kg - 1 ? kg * .95 : null; return { ...r, kind, head, text, gw, gf, goal, fat, mus: Math.abs(mus || 0) < .15 ? 0 : mus, by, weeks: Math.max(wk, mus > .15 ? Math.ceil(mus / .12) : 0), step }; };
-  if (bmi < 18.5) return out('gain', 'Gain a little, slowly', 'Your weight is below the healthy range for your height. Build up with enough food and strength training. If you didn’t mean to lose weight, see a doctor.', Math.min(mW, 19.5 * h2), null, 250);
-  if (bf && bf < lo) return out('hold', 'No cutting: get back into the green', `Your body fat is below the healthy range for ${who} your age.` + (p.sex === 'm' ? '' : ' If your periods become irregular or stop, see a doctor. It can be a sign of eating too little for your training.'), Math.max(kg, lean / (1 - (lo + 1) / 100)), lo + 1, 250);
-  if (!bf) { if (kg > mW * 1.03) return out('lose', 'Toward the middle of the green', 'This uses weight alone. Add your body fat to get a target that protects your muscle.', mW, null, -250); return out('keep', 'Your weight is in a good place', 'Add your body fat to get a target for fat and muscle too.', kg, null, 0); }
-  if (bf <= mF + 1) return out('keep', 'You’re at the healthy middle', `Your body fat is at or better than the middle of the healthy range for ${who} your age. Lower isn’t healthier from here, so put your effort into getting stronger.`, kg, bf, 0);
-  // Same muscle at the middle body fat. If that weight would be too light for the height, stay heavier and add muscle instead.
-  const w = lean / (1 - mF / 100), gw = Math.min(kg, Math.max(w, Math.min(kg, mW * .97)));
-  if (kg - gw < 1) return out('recomp', 'Same weight, more muscle', `Your weight is right for your height. Reaching the middle of the body fat range means swapping some fat for muscle, not getting lighter.`, kg, mF, 0);
-  return out('lose', bf < hi ? 'From the edge to the middle' : 'Into the middle of the green', bf < hi ? `You’re already in the healthy range. The middle gives you more room, so normal ups and downs don’t push you out. It’s optional.` : `The middle of the range, not its edge, so normal ups and downs don’t push you back out. What you lose should be fat, not muscle.`, gw, mF, -250);
+  const care = !m && (l === 'low' || l === 'ath') ? ' If your periods become irregular or stop, ease off and see a doctor.' : '';
+  if (bmi < 18.5) return out('gain', 'Gain a little, slowly', 'Your weight is below the healthy range for your height, so every goal starts here. Build up with enough food and strength training. If you didn’t mean to lose weight, see a doctor.', Math.min(mW, 19.5 * h2), null, 250);
+  if (bf && bf < lo - (l === 'ath' ? 2 : 0)) return out('hold', 'No cutting: get back into the green', `Your body fat is below the healthy range for ${who} your age.` + (m ? '' : ' If your periods become irregular or stop, see a doctor. It can be a sign of eating too little for your training.'), Math.max(kg, lean / (1 - (lo + 1) / 100)), lo + 1, 250);
+  if (!bf) { const w = { top: (top - .5) * h2, mid: mW, low: 19.5 * h2, ath: mW * .97 }[l]; if (kg > w * 1.03) return out('lose', LEVELS[l][0], 'This uses weight alone. Add your body fat to get a goal that protects your muscle.', w, null, -250); return out('keep', 'Your weight already fits', 'Add your body fat to get a goal for fat and muscle too.', kg, null, 0); }
+  const leanT = l === 'ath' ? Math.max(lean + (lean / h2 < (m ? 23 : 19) ? (m ? 1.5 : 1) : 0), Math.min((m ? 20.5 : 17.2) * h2, lean + (m ? 5 : 3))) : lean;
+  if (bf <= t + 1 && leanT - lean < .5) return out('keep', 'You’re already there', l === 'top' || l === 'mid' ? 'Your body fat is at or better than this goal. Hold it and put your effort into getting stronger, or pick a leaner goal.' : 'Lower isn’t healthier from here. Hold this and keep getting stronger.' + care, kg, bf, 0);
+  // Keeping this much muscle at the goal's body fat gives the weight. If that is too light for the height, add muscle instead.
+  const w = leanT / (1 - Math.min(t, bf) / 100), gf = Math.min(t, bf), floor = { top: 0, mid: mW * .97, low: 19.5 * h2, ath: 19.5 * h2 }[l], gw = l === 'ath' ? Math.max(w, floor) : Math.min(kg, Math.max(w, Math.min(kg, floor)));
+  if (gw - kg > 1) return out('build', 'Build muscle first', 'You’re lean enough already. This goal is about adding muscle, with a little more food and steady strength training.' + care, gw, gf, 250);
+  if (Math.abs(gw - kg) <= 1) return out('recomp', 'Same weight, more muscle', 'Your weight is right for this goal. Getting there means swapping some fat for muscle, not getting lighter.' + care, kg, gf, 0);
+  return out('lose', { top: 'Into the healthy range', mid: 'To the middle of the green', low: 'To the lean end', ath: 'Leaner and stronger' }[l], (l === 'ath' ? 'Lose fat slowly while you add muscle. Both at once works best with regular strength training and enough protein.' : 'What you lose should be fat, not muscle. That is why it goes slowly.') + care, gw, gf, -250);
 }
 // Where each measurement is heading: the goal the person set, or the suggested one
 function targetsOf(p, days, L = latestOf(p, days)) {
@@ -554,15 +561,64 @@ function heading(T, k, from, to) {
   const t = T[k]; if (!t) return null; if (Math.abs(to - t.v) <= t.e) return 1;
   const a = Math.abs(from - t.v), b = Math.abs(to - t.v); return Math.abs(a - b) < t.e * .3 ? 0 : b < a ? 1 : -1;
 }
-// What to do each week, from published guidance, adjusted to the person
-function weeklyPlan(p, days, list) {
-  const now = iso(new Date()), L = latestOf(p, days), kg = L.Weight?.v, t = target(p, kg, null), d = dietOf(p), veg = !/[cfm]/.test(DIETS[d][1]), age = ageOf(p), W = list.filter(w => w.d > addDay(now, -7)), st = W.filter(isStrength).length, s = Array.from({ length: 7 }, (_, i) => days[addDay(now, -1 - i)]?.steps).filter(x => x != null), av = s.length > 2 ? s.reduce((a, b) => a + b, 0) / s.length : null, o = [];
-  o.push(['Strength', `${Math.min(st, 3)} of 3 this week`, st / 3, 'Two is the guideline minimum. Sculpt and Strength classes count. ' + (p.sex === 'm' ? '' : 'Women gain muscle and strength from it at about the same relative rate as men.')]);
-  if (t.k) o.push(['Protein', `${t.p} g a day`, null, `About ${Math.round(t.p / 4)} g at each of 3 meals and a snack. More than 1.6 g per kg adds no further muscle for most people.`]);
-  if (av != null) { const g = av >= 8000 ? av : Math.min(8000, Math.round((av + 1000) / 500) * 500); o.push(['Steps', av >= 8000 ? 'Keep it up' : `${g.toLocaleString()} a day`, Math.min(1, av / g), `You average ${Math.round(av).toLocaleString()}.`]); }
-  if (p.sex !== 'm' && age >= 19 && age <= 50) o.push(['Iron', veg ? 'Needs extra attention' : '18 mg a day', null, (veg ? 'Women your age need 18 mg a day, and up to 1.8 times that without meat. ' : 'Women your age need more than twice what men do. ') + 'Eat lentils, beans, tofu or greens with something high in vitamin C, such as lemon, tomato or orange. Take a supplement only if a blood test says so.']);
-  if (d === 'v' || d === 'veg') o.push(['Vitamin B12', '2.4 mcg a day', null, d === 'v' ? 'Plants don’t reliably provide it. Use fortified foods or a supplement.' : 'Milk, curd and paneer provide some. Ask for it in your next blood test.']);
-  o.push(['Sleep', '7 hours or more', null, 'Muscle repairs while you rest.']); return o;
+// What to do, from published guidance, adjusted to the person. Grouped: [group, title, number, progress 0-1 or null, detail]
+function weeklyPlan(p, days, list, kind, n) {
+  const now = iso(new Date()), L = latestOf(p, days), kg = L.Weight?.v, t = target(p, kg, null), d = dietOf(p), veg = !/[cfm]/.test(DIETS[d][1]), m = p.sex === 'm', age = ageOf(p), W = list.filter(w => w.d >= monday(now)), st = W.filter(isStrength).length, mn = Math.round(W.reduce((a, w) => a + w.m, 0)), s = Array.from({ length: 7 }, (_, i) => days[addDay(now, -1 - i)]?.steps).filter(x => x != null), av = s.length > 2 ? s.reduce((a, b) => a + b, 0) / s.length : null, need = weekFor(p, kind, n || p.wk || 3).strength, o = [], studio = p.mode !== 'g';
+  o.push(['Train', 'Strength', `${Math.min(st, need)} of ${need} this week`, st / need, 'Hitting every big muscle twice a week matters more than the exact program. ' + (studio ? 'Strength and Sculpt classes count. ' : '') + (m ? '' : 'Women gain muscle from it at about the same relative rate as men, and it won’t make you bulky by accident.')]);
+  o.push(['Train', 'How much', 'About 10 sets a muscle', null, `For growth, aim for roughly 10 hard sets for each muscle across the week. ${studio ? 'A Strength class gives most muscles 3 to 5.' : 'Three sets of three exercises gets you there.'} To get stronger, lift heavier for fewer reps.`]);
+  o.push(['Train', 'How hard', '8 to 12 reps, 2 left in the tank', null, 'The last reps should slow down without your form breaking. You don’t need to go to failure. When 12 reps feel easy, go up one weight.']);
+  o.push(['Train', 'Core', '2 short blocks a week', null, studio ? 'Pilates covers this. It supports heavier lifting rather than replacing it.' : 'Planks and dead bugs, 3 sets each, after lifting.']);
+  if (t.k) { o.push(['Eat', 'Protein', `${t.p} g a day`, null, `About ${Math.round(t.p / 4)} g at each of 3 meals and a snack. More than 1.6 g per kg adds no further muscle for most people.`]);
+    o.push(['Eat', 'Calories', `${t.k.toLocaleString()} a day`, null, kind === 'lose' ? `About ${Math.abs(t.cut)} under what you burn, so you lose fat slowly and keep muscle. Workouts add to it.` : kind === 'build' || kind === 'gain' || kind === 'hold' ? 'A little above what you burn, so there is material to build with.' : 'About what you burn. Muscle can grow here while fat comes down, if you train and eat enough protein.']); }
+  o.push(['Eat', 'Plate', 'Half vegetables, quarter protein', null, 'The last quarter is rice, roti, pasta or potato. It works for home food and restaurants, without weighing anything.']);
+  if (!m && age >= 19 && age <= 50) o.push(['Eat', 'Iron', veg ? 'Needs extra attention' : '18 mg a day', null, (veg ? 'Women your age need 18 mg a day, and up to 1.8 times that without meat. ' : 'Women your age need more than twice what men do. ') + 'Eat lentils, beans, tofu or greens with something high in vitamin C, such as lemon, tomato or orange. Take a supplement only if a blood test says so.']);
+  if (d === 'v' || d === 'veg') o.push(['Eat', 'Vitamin B12', '2.4 mcg a day', null, d === 'v' ? 'Plants don’t reliably provide it. Use fortified foods or a supplement.' : 'Milk, curd and paneer provide some. Ask for it in your next blood test.']);
+  o.push(['Move', 'Active minutes', `${mn} of 150 this week`, Math.min(1, mn / 150), 'Anything that raises your breathing counts, and classes do. 150 a week is the guideline for adults.']);
+  if (av != null) { const g = stepGoal(av); o.push(['Move', 'Steps', av >= 8000 ? 'Keep it up' : `${g.toLocaleString()} a day`, Math.min(1, av / g), `You average ${Math.round(av).toLocaleString()}. A 10-minute walk after a meal adds about 1,000.`]); }
+  o.push(['Recover', 'Sleep', '7 hours or more', null, 'Muscle repairs while you rest, and short nights make you hungrier.']);
+  o.push(['Recover', 'Rest days', '1 or 2 a week', null, 'Leave a day before you train the same muscle hard again. Walking and yoga are fine.']);
+  o.push(['Recover', 'Weigh-ins', 'Once a week is enough', null, 'Same time of day, before eating or exercise. Look at the 4-week change, not yesterday’s.']); return o;
+}
+const stepGoal = av => av == null ? 7000 : av >= 8000 ? 8000 : Math.min(8000, Math.max(4000, Math.round((av + 1000) / 500) * 500));
+// Small things worth celebrating, newest first
+function winsOf(list, S, goal, now, own) {
+  const o = [], n = list.filter(countsAs), hit = [500, 250, 200, 150, 100, 75, 50, 25, 10, 5].find(x => n.length >= x); if (hit) o.push([n[hit - 1].d, `${hit} workouts`, 'logged in FitSphere']);
+  const r = weekRun(list, goal, now); if (r.run > 1) o.push([now, `${r.run} weeks in a row`, 'on your weekly goal']);
+  const ext = (k, low, label) => { const s = S[k]?.filter(x => typeof x.v === 'number'); if (!s || s.length < 5) return; const b = s.reduce((a, x) => (low ? x.v < a.v : x.v > a.v) ? x : a); if (b !== s[0] && dayGap(b.d, now) < 30) o.push([b.d, label, 'since you started logging', b]); }; ext('Body fat', true, 'Lowest body fat'); ext('Muscle mass', false, 'Most muscle');
+  const best = {}; for (const w of list) for (const e of w.ex || []) { const v = Math.max(0, ...e.s.map(q => oneRep(q.w, q.r))); if (v > (best[e.n]?.v || 0)) best[e.n] = { v, d: w.d, w: Math.max(...e.s.map(q => q.w || 0)), had: !!best[e.n] }; } const pr = Object.entries(best).filter(([, b]) => b.had && dayGap(b.d, now) < 30).sort((a, b) => b[1].d < a[1].d ? -1 : 1)[0]; if (pr) o.push([pr[1].d, `New best: ${pr[0]}`, 'your strongest set so far', null, pr[1].w]);
+  return o.sort((a, b) => a[0] < b[0] ? 1 : -1).slice(0, 4);
+}
+// The goal for each arm, leg and the trunk. Muscle grows in proportion, and a weaker side catches up. Fat goals assume it comes off evenly.
+function goalParts(S, T, t) {
+  const P = partsOf(S, t), tot = t === 'muscle' ? 'Muscle mass' : 'Fat mass', now = S[tot]?.at(-1).v, r = T[tot] && now ? T[tot].v / now : null, o = {}; if (r == null) return o;
+  for (const k in P) { const x = P[k]; if (x.u !== 'kg') continue; const v = x.a.at(-1).v; o[k] = { now: v, goal: v * (t === 'muscle' ? Math.max(1, r) : Math.min(1, r)), est: x.est }; }
+  if (t === 'muscle') for (const q of ['arm', 'leg']) { const a = o['left' + q], b = o['right' + q]; if (!a || !b) continue; const [w, s] = a.now < b.now ? [a, b] : [b, a]; if (1 - w.now / s.now > .03) { w.goal = Math.max(w.goal, s.goal * .99); w.even = 1; } }
+  return o;
+}
+const MOVES = { Legs: 'Goblet squats, split squats, step-ups', Glutes: 'Hip thrusts, Romanian deadlifts, side steps with a band', Back: 'Dumbbell rows, reverse flies, pulldowns', Chest: 'Push-ups, dumbbell presses', Shoulders: 'Overhead presses, lateral raises', Biceps: 'Curls, hammer curls', Triceps: 'Overhead extensions, kickbacks', Core: 'Planks, dead bugs, Pilates hundreds' };
+// Which muscles deserve the most attention now: big ones first, then whatever training or the scale says is behind
+function focusList(p, days, list, own) {
+  const now = iso(new Date()), M = muscleLoad(list.filter(w => w.d > addDay(now, -14)), own), S = metricSeries(p, days), Q = partsOf(S, 'muscle'), gap = k => { const a = Q['left' + k]?.a.at(-1).v, b = Q['right' + k]?.a.at(-1).v; return a && b ? [Math.abs(a - b) / Math.max(a, b), a < b ? 'left' : 'right'] : [0]; }, [ga, sa] = gap('arm'), [gl, sl] = gap('leg');
+  return MUSCLES.map(m => {
+    const big = { Legs: 2, Glutes: 1.9, Back: 1.9, Chest: 1.2, Shoulders: 1.2, Core: 1.2, Biceps: .5, Triceps: .5 }[m], n = M[m].days.size, side = /ceps/.test(m) && ga > .05 ? sa + ' arm' : m === 'Legs' && gl > .04 ? sl + ' leg' : '', score = big + (4 - Math.min(4, n)) * .6 + (side ? 1.2 : 0);
+    return { m, n, score, done: n >= 4 && !side, why: side ? `Your ${side} has less muscle than the other. Start with that side and match the reps.` : n === 0 ? 'Not trained in the last 2 weeks.' : n < 4 ? `Trained ${['', 'once', 'twice', '3 times'][n]} in 2 weeks. Aim for twice a week.` : 'Trained twice a week or more. Keep it up.' };
+  }).sort((a, b) => b.score - a.score).map((x, i) => ({ ...x, pr: x.done ? 0 : i < 3 ? 2 : 1 }));
+}
+const HOW = { 'Strength class': 'Your main muscle builder. Pick weights where the last 2 reps are slow.', Sculpt: 'Go one dumbbell size up for legs and glutes.', Pilates: 'Core and control. Good the day after heavy work.', Yoga: 'Mobility and recovery.', Barre: 'Legs and glutes with small, high-rep moves.', Cardio: '30 to 45 minutes at a pace where you can still talk.', 'Full body': '6 moves, 3 sets each. Covers everything in one go.', Upper: 'Presses, rows and pulldowns, 3 sets each.', Lower: 'Squats, hinges and lunges, 3 sets each.', Push: 'Chest, shoulders and triceps.', Pull: 'Back and biceps.', Legs: 'Quads, hamstrings and glutes.', Rest: 'Walk, stretch, sleep.' };
+// A week that fits how the person trains, how many days they have, and what the goal needs
+function weekFor(p, kind, n) {
+  const a = 'Strength class', b = 'Sculpt', c = 'Pilates', d = 'Cardio', f = 'Full body', u = 'Upper', w = 'Lower', lean = kind === 'lose', grow = ['recomp', 'build', 'gain', 'hold'].includes(kind);
+  const S = lean ? { 2: [a, b], 3: [a, b, a], 4: [a, d, b, a], 5: [a, d, b, a, d], 6: [a, d, b, a, c, d] } : grow ? { 2: [a, a], 3: [a, b, a], 4: [a, b, a, c], 5: [a, b, d, a, b], 6: [a, b, c, a, b, d] } : { 2: [a, b], 3: [a, c, b], 4: [a, c, b, d], 5: [a, c, b, a, d], 6: [a, c, b, a, c, d] };
+  const G = lean ? { 2: [f, f], 3: [f, f, f], 4: [u, w, d, f], 5: [u, w, d, u, w], 6: [u, w, d, u, w, d] } : { 2: [f, f], 3: [f, f, f], 4: [u, w, u, w], 5: [u, w, d, u, w], 6: ['Push', 'Pull', 'Legs', 'Push', 'Pull', 'Legs'] };
+  const B = { 2: [f, b], 3: [f, b, f], 4: lean ? [u, w, d, b] : [u, w, c, b], 5: lean ? [u, w, d, f, b] : [u, w, c, f, b], 6: [u, w, b, u, w, lean ? d : c] };
+  n = Math.max(2, Math.min(6, n)); const T = (p.mode === 'g' ? G : p.mode === 'b' ? B : S)[n], at = { 2: [1, 4], 3: [1, 3, 5], 4: [1, 2, 4, 6], 5: [1, 2, 4, 5, 6], 6: [1, 2, 3, 4, 5, 6] }[n], split = Object.fromEntries([0, 1, 2, 3, 4, 5, 6].map(i => [i, T[at.indexOf(i)] || 'Rest'])), hit = {}; T.forEach(z => (TYPES[z] || []).forEach(m => hit[m] = (hit[m] || 0) + 1));
+  return { split, once: MUSCLES.filter(m => (hit[m] || 0) < 2), strength: T.filter(z => isStrength({ z })).length, cardio: T.filter(z => z === 'Cardio').length };
+}
+// Straight-line trend of the last 6 weeks, and when it would reach the goal
+function forecast(S, T, k) {
+  const t = T[k], s = S[k]?.filter(x => x.d >= addDay(S[k].at(-1).d, -42)); if (!t || !s || s.length < 4 || dayGap(s[0].d, s.at(-1).d) < 14) return null;
+  const x = s.map(q => dayGap(s[0].d, q.d)), mx = x.reduce((a, b) => a + b, 0) / x.length, my = s.reduce((a, q) => a + q.v, 0) / s.length, b = x.reduce((a, q, i) => a + (q - mx) * (s[i].v - my), 0) / x.reduce((a, q) => a + (q - mx) ** 2, 0), now = my + b * (x.at(-1) - mx), left = t.v - now, n = left / b;
+  return { k, wk: b * 7, now, left, hit: Math.abs(left) <= t.e, date: b && n > 0 && n < 730 ? addDay(s.at(-1).d, Math.round(n)) : null, away: b * left < 0 };
 }
 // Why the calorie number is what it is, next to the "typical" adult that public advice assumes
 function calorieStory(p, kg) {
