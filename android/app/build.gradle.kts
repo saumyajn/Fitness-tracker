@@ -9,8 +9,8 @@ android {
         applicationId = "com.saumya.fitness"
         minSdk = 28
         targetSdk = 36
-        versionCode = 12
-        versionName = "11.1"
+        versionCode = 13
+        versionName = "11.2"
     }
     // The app shows the same files as the website, packed inside it.
     sourceSets["main"].assets.srcDir("../../web")

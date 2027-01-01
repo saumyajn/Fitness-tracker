@@ -605,7 +605,7 @@ function heading(T, k, from, to) {
 }
 // What to do, from published guidance, adjusted to the person. Grouped: [group, title, number, progress 0-1 or null, detail]
 function weeklyPlan(p, days, list, kind, n) {
-  const now = iso(new Date()), L = latestOf(p, days), kg = L.Weight?.v, t = target(p, kg, null), d = dietOf(p), veg = !/[cfm]/.test(DIETS[d][1]), m = p.sex === 'm', age = ageOf(p), W = list.filter(w => w.d >= monday(now)), st = W.filter(isStrength).length, mn = activeBetween(days, monday(now), now), av = stepsAvg(days, now), need = weekFor(p, kind, n || p.wk || 3).strength, o = [], studio = p.mode !== 'g';
+  const now = iso(new Date()), L = latestOf(p, days), kg = L.Weight?.v, t = target(p, kg, null), d = dietOf(p), veg = !/[cfm]/.test(DIETS[d][1]), m = p.sex === 'm', age = ageOf(p), W = list.filter(w => w.d >= monday(now)), st = W.filter(isStrength).length, mn = activeBetween(days, monday(now), now), mg = minuteGoal(p, days, now), av = stepsAvg(days, now), need = weekFor(p, kind, n || p.wk || 3).strength, o = [], studio = p.mode !== 'g';
   o.push(['Train', 'Strength', `${Math.min(st, need)} of ${need} this week`, st / need, 'Hitting every big muscle twice a week matters more than the exact program. ' + (studio ? 'Strength and Sculpt classes count. ' : '') + (m ? '' : 'Women gain muscle from it at about the same relative rate as men, and it won’t make you bulky by accident.')]);
   o.push(['Train', 'How much', 'About 10 sets a muscle', null, `For growth, aim for roughly 10 hard sets for each muscle across the week. ${studio ? 'A Strength class gives most muscles 3 to 5.' : 'Three sets of three exercises gets you there.'} To get stronger, lift heavier for fewer reps.`]);
   o.push(['Train', 'How hard', '8 to 12 reps, 2 left in the tank', null, 'The last reps should slow down without your form breaking. You don’t need to go to failure. When 12 reps feel easy, go up one weight.']);
@@ -615,11 +615,18 @@ function weeklyPlan(p, days, list, kind, n) {
   o.push(['Eat', 'Plate', 'Half vegetables, quarter protein', null, 'The last quarter is rice, roti, pasta or potato. It works for home food and restaurants, without weighing anything.']);
   if (!m && age >= 19 && age <= 50) o.push(['Eat', 'Iron', veg ? 'Needs extra attention' : '18 mg a day', null, (veg ? 'Women your age need 18 mg a day, and up to 1.8 times that without meat. ' : 'Women your age need more than twice what men do. ') + 'Eat lentils, beans, tofu or greens with something high in vitamin C, such as lemon, tomato or orange. Take a supplement only if a blood test says so.']);
   if (d === 'v' || d === 'veg') o.push(['Eat', 'Vitamin B12', '2.4 mcg a day', null, d === 'v' ? 'Plants don’t reliably provide it. Use fortified foods or a supplement.' : 'Milk, curd and paneer provide some. Ask for it in your next blood test.']);
-  o.push(['Move', 'Active minutes', `${mn} of 150 this week`, Math.min(1, mn / 150), 'Classes, cardio and brisk walks count, and hard cardio counts double. 150 a week is the guideline for adults.']);
+  o.push(['Move', 'Active minutes', `${mn} of ${mg} this week`, Math.min(1, mn / mg), `Classes, cardio and brisk walks count, and hard cardio counts double. That is about ${Math.round(mg / 5)} minutes on 5 days. 150 a week is the minimum for health, and up to 300 brings more.`]);
   { const g = stepGoal(p, av); o.push(['Move', 'Steps', `${g.toLocaleString()} a day`, av != null ? Math.min(1, av / g) : null, `${av != null ? `You average ${Math.round(av).toLocaleString()}. ` : ''}Around 7,000 a day brings most of the health benefit, and more is a bonus. A 10-minute walk after a meal adds about 1,000.`]); }
   o.push(['Recover', 'Sleep', '7 hours or more', null, 'Muscle repairs while you rest, and short nights make you hungrier.']);
   o.push(['Recover', 'Rest days', '1 or 2 a week', null, 'Leave a day before you train the same muscle hard again. Walking and yoga are fine.']);
   o.push(['Recover', 'Weigh-ins', 'Once a week is enough', null, 'Same time of day, before eating or exercise. Look at the 4-week change, not yesterday’s.']); return o;
+}
+// Weekly active minutes to aim for. 150 is the guideline minimum and 300 the top of its range. Losing fat takes about 250 (ACSM 2009).
+// Someone who already does more than that gets a goal a little above their usual week.
+function minuteGoal(p, days, now) {
+  if (p.mng) return p.mng; const age = ageOf(p); if (age != null && age < 18) return 420; if (p.preg) return 150;
+  const m = monday(now), W = [1, 2, 3, 4].map(i => activeBetween(days, addDay(m, -7 * i), addDay(m, 6 - 7 * i))).filter(x => x > 0), av = W.length > 1 ? W.reduce((a, b) => a + b, 0) / W.length : 0;
+  return Math.min(300, Math.max(suggest(p, days).kind === 'lose' ? 250 : 200, Math.round(av * 1.1 / 10) * 10));
 }
 // The person's own goal, or about 1,000 above their usual day, from 5,000 up to 10,000
 const stepGoal = (p, av) => p.stp || (av == null ? 7000 : Math.min(10000, Math.max(5000, Math.round((av + 1000) / 500) * 500)));
