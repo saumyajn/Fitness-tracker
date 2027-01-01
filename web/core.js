@@ -460,7 +460,7 @@ function muscleLoad(list, own) {
 // Pilates, yoga and barre are tracked, but only loaded work counts as strength training.
 const isStrength = w => !!w.ex?.length || (!!w.z && !['Cardio', 'Rest', 'Pilates', 'Yoga', 'Barre'].includes(w.z)) || (!w.z && /strength|sculpt|weight ?lift/i.test(w.n || ''));
 // Phones record short walks as sessions, and those shouldn't fill a workout goal.
-const countsAs = w => w.m >= 10 && !(/^walk/i.test(w.n || '') && w.m < 30);
+const countsAs = w => (w.m >= 10 || (w.lib && w.z && w.m >= 5)) && !(/^walk/i.test(w.n || '') && w.m < 30);
 const isClass = w => CLASSES.includes(w.z || w.n);
 // Monday of the week a day is in
 const monday = d => addDay(d, -((new Date(d + 'T12:00').getDay() + 6) % 7));
@@ -590,7 +590,19 @@ function suggest(p, days, level = p.gl || 'mid') {
   return out('lose', { top: 'Into the healthy range', mid: 'To the middle of the green', low: 'To the lean end', ath: 'Leaner and stronger' }[l], (l === 'ath' ? 'Lose fat slowly while you add muscle. Both at once works best with regular strength training and enough protein.' : 'What you lose should be fat, not muscle. That is why it goes slowly.') + care, gw, gf, -250);
 }
 // Where each measurement is heading: the goal the person set, or the suggested one
+// People without a body scan get the simple view, unless they choose otherwise. Nobody in it is given a weight goal they didn't ask for.
+const hasScan = days => Object.values(days).some(x => x.fat || (x.body && Object.entries(x.body).some(([k, v]) => v && /fat|muscle/i.test(k))));
+const liteOf = (p, days) => p.look ? p.look === 'simple' : !hasScan(days);
+const wantsLess = (p, days) => { if (!adultOk(p)) return false; if (!liteOf(p, days)) return suggest(p, days).kind === 'lose'; const kg = latestOf(p, days).Weight?.v; return p.gw ? kg > p.gw + 1 : p.why === 'lose'; };
+// The healthy weight range for someone's height, in kg
+const healthyKg = p => adultOk(p) && p.cm ? [18.5, p.asian ? 22.9 : 24.9].map(b => b * (p.cm / 100) ** 2) : null;
+// What the last three months of weigh-ins say, without judging day-to-day noise
+function weightStory(p, days) {
+  const K = Object.keys(days).filter(d => days[d].kg).sort(), l = K.at(-1); if (!l) return null; const now = K.filter(d => dayGap(d, l) <= 14).slice(-3), early = K.filter(d => dayGap(d, l) <= 92 && dayGap(d, l) >= 14), avg = a => a.reduce((t, d) => t + days[d].kg, 0) / a.length;
+  const f = early[0], a = avg(now), o = { d: l, kg: days[l].kg, n: K.length, since: dayGap(l, iso(new Date())), range: healthyKg(p) }; if (!f) return o; const b = avg(early.filter(d => dayGap(f, d) <= 7)), by = a - b, calm = Math.max(.9, b * .012); return { ...o, from: f, by, way: Math.abs(by) < calm ? 0 : Math.sign(by), perWeek: by / dayGap(f, l) * 7 };
+}
 function targetsOf(p, days, L = latestOf(p, days)) {
+  if (!p.gw && (liteOf(p, days) || !hasScan(days))) return {};
   const g = suggest(p, days), o = {}; if (!g.gw || !L.Weight) return o; const h2 = (p.cm / 100) ** 2, gw = p.gw || g.gw, gf = p.gf || g.gf, bf = L['Body fat']?.v, lean = bf ? L.Weight.v * (1 - bf / 100) : null, set = (k, v, e) => { if (v != null && L[k] && typeof L[k].v === 'number') o[k] = { v, e }; };
   set('Weight', gw, .5); set('BMI', gw / h2, .2); if (gf && bf) { set('Body fat', gf, .5); set('Fat mass', gw * gf / 100, .4); const l = Math.max(lean, gw * (1 - gf / 100)), up = l / lean; set('Fat-free mass', l, .3); set('Lean mass for height', l / h2, .12); if (L['Muscle mass']?.u === 'kg') set('Muscle mass', L['Muscle mass'].v * up, .3); }
   const mr = middle(p, 'Waist to height'); if (mr && L['Waist to height']) { const v = Math.min(L['Waist to height'].v, mr); set('Waist to height', v, .005); set('Waist', v * p.cm, .8); } return o;
@@ -605,7 +617,7 @@ function heading(T, k, from, to) {
 }
 // What to do, from published guidance, adjusted to the person. Grouped: [group, title, number, progress 0-1 or null, detail]
 function weeklyPlan(p, days, list, kind, n) {
-  const now = iso(new Date()), L = latestOf(p, days), kg = L.Weight?.v, t = target(p, kg, null), d = dietOf(p), veg = !/[cfm]/.test(DIETS[d][1]), m = p.sex === 'm', age = ageOf(p), W = list.filter(w => w.d >= monday(now)), st = W.filter(isStrength).length, mn = activeBetween(days, monday(now), now), mg = minuteGoal(p, days, now), av = stepsAvg(days, now), need = weekFor(p, kind, n || p.wk || 3).strength, o = [], studio = p.mode !== 'g';
+  const now = iso(new Date()), L = latestOf(p, days), kg = L.Weight?.v, t = target(p, kg, null), d = dietOf(p), veg = !/[cfm]/.test(DIETS[d][1]), m = p.sex === 'm', age = ageOf(p), W = list.filter(w => w.d >= monday(now)), st = W.filter(isStrength).length, mn = activeBetween(days, monday(now), now), mg = minuteGoal(p, days, now), av = stepsAvg(days, now), need = weekFor(p, kind, n || p.wk || 3).strength, o = [], studio = !/[gh]/.test(p.mode);
   o.push(['Train', 'Strength', `${Math.min(st, need)} of ${need} this week`, st / need, 'Hitting every big muscle twice a week matters more than the exact program. ' + (studio ? 'Strength and Sculpt classes count. ' : '') + (m ? '' : 'Women gain muscle from it at about the same relative rate as men, and it won’t make you bulky by accident.')]);
   o.push(['Train', 'How much', 'About 10 sets a muscle', null, `For growth, aim for roughly 10 hard sets for each muscle across the week. ${studio ? 'A Strength class gives most muscles 3 to 5.' : 'Three sets of three exercises gets you there.'} To get stronger, lift heavier for fewer reps.`]);
   o.push(['Train', 'How hard', '8 to 12 reps, 2 left in the tank', null, 'The last reps should slow down without your form breaking. You don’t need to go to failure. When 12 reps feel easy, go up one weight.']);
@@ -626,7 +638,7 @@ function weeklyPlan(p, days, list, kind, n) {
 function minuteGoal(p, days, now) {
   if (p.mng) return p.mng; const age = ageOf(p); if (age != null && age < 18) return 420; if (p.preg) return 150;
   const m = monday(now), W = [1, 2, 3, 4].map(i => activeBetween(days, addDay(m, -7 * i), addDay(m, 6 - 7 * i))).filter(x => x > 0), av = W.length > 1 ? W.reduce((a, b) => a + b, 0) / W.length : 0;
-  return Math.min(300, Math.max(suggest(p, days).kind === 'lose' ? 250 : 200, Math.round(av * 1.1 / 10) * 10));
+  return Math.min(300, Math.max(wantsLess(p, days) ? 250 : 200, Math.round(av * 1.1 / 10) * 10));
 }
 // The person's own goal, or about 1,000 above their usual day, from 5,000 up to 10,000
 const stepGoal = (p, av) => p.stp || (av == null ? 7000 : Math.min(10000, Math.max(5000, Math.round((av + 1000) / 500) * 500)));
@@ -661,7 +673,7 @@ function weekFor(p, kind, n) {
   const S = lean ? { 2: [a, b], 3: [a, b, a], 4: [a, d, b, a], 5: [a, d, b, a, d], 6: [a, d, b, a, c, d] } : grow ? { 2: [a, a], 3: [a, b, a], 4: [a, b, a, c], 5: [a, b, d, a, b], 6: [a, b, c, a, b, d] } : { 2: [a, b], 3: [a, c, b], 4: [a, c, b, d], 5: [a, c, b, a, d], 6: [a, c, b, a, c, d] };
   const G = lean ? { 2: [f, f], 3: [f, f, f], 4: [u, w, d, f], 5: [u, w, d, u, w], 6: [u, w, d, u, w, d] } : { 2: [f, f], 3: [f, f, f], 4: [u, w, u, w], 5: [u, w, d, u, w], 6: ['Push', 'Pull', 'Legs', 'Push', 'Pull', 'Legs'] };
   const B = { 2: [f, b], 3: [f, b, f], 4: lean ? [u, w, d, b] : [u, w, c, b], 5: lean ? [u, w, d, f, b] : [u, w, c, f, b], 6: [u, w, b, u, w, lean ? d : c] };
-  n = Math.max(2, Math.min(6, n)); const T = (p.mode === 'g' ? G : p.mode === 'b' ? B : S)[n], at = { 2: [1, 4], 3: [1, 3, 5], 4: [1, 2, 4, 6], 5: [1, 2, 4, 5, 6], 6: [1, 2, 3, 4, 5, 6] }[n], split = Object.fromEntries([0, 1, 2, 3, 4, 5, 6].map(i => [i, T[at.indexOf(i)] || 'Rest'])), hit = {}; T.forEach(z => (TYPES[z] || []).forEach(m => hit[m] = (hit[m] || 0) + 1));
+  n = Math.max(2, Math.min(6, n)); const T = (/[gh]/.test(p.mode) ? G : p.mode === 'b' ? B : S)[n], at = { 2: [1, 4], 3: [1, 3, 5], 4: [1, 2, 4, 6], 5: [1, 2, 4, 5, 6], 6: [1, 2, 3, 4, 5, 6] }[n], split = Object.fromEntries([0, 1, 2, 3, 4, 5, 6].map(i => [i, T[at.indexOf(i)] || 'Rest'])), hit = {}; T.forEach(z => (TYPES[z] || []).forEach(m => hit[m] = (hit[m] || 0) + 1));
   return { split, once: MUSCLES.filter(m => (hit[m] || 0) < 2), strength: T.filter(z => isStrength({ z })).length, cardio: T.filter(z => z === 'Cardio').length };
 }
 // ---------- What to do today ----------
