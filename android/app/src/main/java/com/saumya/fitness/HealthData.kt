@@ -13,6 +13,7 @@ import androidx.health.connect.client.records.LeanBodyMassRecord
 import androidx.health.connect.client.records.Record
 import androidx.health.connect.client.records.StepsRecord
 import androidx.health.connect.client.records.WeightRecord
+import androidx.health.connect.client.request.AggregateGroupByDurationRequest
 import androidx.health.connect.client.request.AggregateGroupByPeriodRequest
 import androidx.health.connect.client.request.ReadRecordsRequest
 import androidx.health.connect.client.time.TimeRangeFilter
@@ -68,7 +69,10 @@ object HealthData {
         if (can(BodyWaterMassRecord::class)) all(client, BodyWaterMassRecord::class, range).forEach { body(it.time, "Body water mass", it.mass.inKilograms, "kg") }
         if (can(BasalMetabolicRateRecord::class)) all(client, BasalMetabolicRateRecord::class, range).forEach { body(it.time, "BMR", it.basalMetabolicRate.inKilocaloriesPerDay, "kcal") }
 
-        if (can(ExerciseSessionRecord::class)) all(client, ExerciseSessionRecord::class, range).forEach {
+        val sessions = if (can(ExerciseSessionRecord::class)) all(client, ExerciseSessionRecord::class, range) else emptyList()
+        // Extra information, so a problem here never stops the rest from arriving.
+        if (can(StepsRecord::class)) runCatching { briskMinutes(client, zone, sessions) }.getOrNull()?.forEach { (d, minutes) -> day(d).put("brisk", minutes) }
+        sessions.forEach {
             val minutes = Duration.between(it.startTime, it.endTime).toMinutes()
             if (minutes < 1) return@forEach
             val start = it.startTime.local()
@@ -78,8 +82,31 @@ object HealthData {
                 .put("m", minutes).put("at", it.startTime.toEpochMilli()))
         }
         return JSONObject().put("from", first.toString()).put("days", days).put("can", JSONObject()
-            .put("steps", can(StepsRecord::class)).put("active", can(ActiveCaloriesBurnedRecord::class)).put("kg", can(WeightRecord::class))
+            .put("steps", can(StepsRecord::class)).put("brisk", can(StepsRecord::class)).put("active", can(ActiveCaloriesBurnedRecord::class)).put("kg", can(WeightRecord::class))
             .put("fat", can(BodyFatRecord::class)).put("work", can(ExerciseSessionRecord::class)))
+    }
+
+    private val finished = mutableMapOf<LocalDate, Int>()
+
+    /**
+     * Minutes of brisk walking on each of the last 8 days: 5-minute stretches with at least 100 steps a minute, outside recorded workouts.
+     * Days that are over don't change, so they are worked out once each time the app starts.
+     */
+    private suspend fun briskMinutes(client: HealthConnectClient, zone: ZoneId, sessions: List<ExerciseSessionRecord>): Map<LocalDate, Int> {
+        val today = LocalDate.now()
+        val days = (0L..7L).map { today.minusDays(7 - it) }
+        val from = days.first { it == today || it !in finished }
+        val found = days.filter { it >= from }.associateWith { 0 }.toMutableMap()
+        val request = AggregateGroupByDurationRequest(setOf(StepsRecord.COUNT_TOTAL), TimeRangeFilter.between(from.atStartOfDay(zone).toInstant(), Instant.now()), Duration.ofMinutes(5))
+        client.aggregateGroupByDuration(request).forEach { b ->
+            val steps = b.result[StepsRecord.COUNT_TOTAL] ?: 0L
+            if (steps >= 500 && sessions.none { it.startTime < b.endTime && it.endTime > b.startTime }) {
+                val d = b.startTime.atZone(zone).toLocalDate()
+                found[d] = (found[d] ?: 0) + 5
+            }
+        }
+        found.forEach { (d, minutes) -> if (d < today) finished[d] = minutes }
+        return days.associateWith { found[it] ?: finished[it] ?: 0 }
     }
 
     private suspend fun <T : Record> all(client: HealthConnectClient, type: KClass<T>, range: TimeRangeFilter): List<T> {

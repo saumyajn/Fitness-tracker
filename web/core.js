@@ -380,7 +380,26 @@ Cable crunch|Core|
 Hanging leg raise|Core|
 Russian twist|Core|
 Ab wheel rollout|Core|
-Sit-up|Core|`.split('\n').map(l => { const [n, m, s] = l.split('|'); return { n, m, s: s ? s.split(',') : [] }; });
+Sit-up|Core|
+Bodyweight squat|Legs|Glutes
+Reverse lunge|Legs|Glutes
+Wall sit|Legs|
+Single-leg glute bridge|Glutes|Core
+Donkey kick|Glutes|
+Dumbbell Romanian deadlift|Glutes|Legs,Back
+Superman|Back|Glutes
+Reverse snow angel|Back|Shoulders
+Dumbbell pullover|Back|Chest
+Incline push-up|Chest|Triceps
+Dumbbell floor press|Chest|Triceps
+Pike push-up|Shoulders|Triceps
+Bench dip|Triceps|Chest
+Triceps kickback|Triceps|
+Plank|Core|
+Side plank|Core|
+Dead bug|Core|
+Bird dog|Core|Back
+Bicycle crunch|Core|`.split('\n').map(l => { const [n, m, s] = l.split('|'); return { n, m, s: s ? s.split(',') : [] }; });
 const ROUTINES = {
   Push: ['Bench press', 'Overhead press', 'Incline dumbbell press', 'Lateral raise', 'Triceps pushdown'],
   Pull: ['Lat pulldown', 'Barbell row', 'Seated cable row', 'Face pull', 'Barbell curl'],
@@ -396,7 +415,27 @@ const ROUTINES = {
 };
 // Estimated one-rep max (Epley). Less reliable above 12 reps, so those sets don't count.
 const oneRep = (w, r) => !(w > 0) || !(r >= 1) || r > 12 ? 0 : r === 1 ? w : w * (1 + r / 30);
-const sessionsOf = days => Object.keys(days).sort().flatMap(d => vals(days[d].work).map(w => ({ d, ...w })));
+// Two apps often record the same workout. When recordings overlap by half or more, or repeat one that was logged by hand, only one is kept.
+const kindW = w => /walk/i.test(w.z || w.n) ? 'walk' : /run|jog/i.test(w.z || w.n) ? 'run' : w.z || w.n, timed = w => /^h/.test(w.id) || (w.ex && w.s);
+function dupesOf(D) {
+  const L = vals(D?.work), out = {}, worth = w => (w.ex ? 8 : 0) + (w.eff ? 4 : 0) + (w.n !== 'Workout' ? 2 : 0) + Math.min(1, w.m / 600), from = w => w.ex && w.s ? w.s : w.at, T = L.filter(timed).sort((a, b) => worth(b) - worth(a)), kept = [];
+  for (const w of T) { const k = kept.find(q => { const o = Math.min(from(w) + w.m * 6e4, from(q) + q.m * 6e4) - Math.max(from(w), from(q)); return o > 0 && o >= Math.min(w.m, q.m) * 3e4; }); if (k) out[w.id] = k.id; else kept.push(w); }
+  const free = kept.filter(w => !w.ex); for (const t of L.filter(w => !timed(w))) { const i = free.findIndex(w => kindW(w) === kindW(t) && Math.abs(w.m - t.m) <= Math.max(10, t.m * .5)); if (i >= 0) out[free.splice(i, 1)[0].id] = t.id; }
+  return out;
+}
+const workOf = D => { const x = D?.work && dupesOf(D); return vals(D?.work).filter(w => !x[w.id]); };
+const sessionsOf = days => Object.keys(days).sort().flatMap(d => workOf(days[d]).map(w => ({ d, ...w })));
+// Active minutes the way the guidelines count them: a moderate minute is one, a hard minute is two, an easy one is none.
+function activeOf(D) {
+  const dup = D?.work ? dupesOf(D) : {}, rows = vals(D?.work).map(w => {
+    const met = METS[w.z] || METS[w.n] || 4, long = /^h/.test(w.id) && w.m > 240 && !/hik|cycl/i.test(w.n || ''), x = dup[w.id] || long || w.eff === 1 ? 0 : !w.ex?.length && (w.eff >= 4 || (met >= 6 && w.eff !== 2)) ? 2 : 1;
+    return { w, x, min: Math.round(w.m) * x, why: dup[w.id] ? 'same workout recorded twice' : long ? 'over 4 hours, probably left running' : x === 0 ? 'easy, so it doesn’t count' : x === 2 ? 'hard, counts double' : '' };
+  }), walked = rows.filter(r => r.x && !/^h/.test(r.w.id) && /walk|run/.test(kindW(r.w))).reduce((a, r) => a + r.w.m, 0), brisk = Math.max(0, Math.round((D?.brisk || 0) - walked));
+  return { rows, brisk, min: rows.reduce((a, r) => a + r.min, 0) + brisk };
+}
+const activeBetween = (days, a, b) => Object.keys(days).filter(d => d >= a && d <= b).reduce((t, d) => t + activeOf(days[d]).min, 0);
+// Today isn't over, so it stays out of the average
+function stepsAvg(days, now, n = 7) { const s = Array.from({ length: n }, (_, i) => days[addDay(now, -1 - i)]?.steps).filter(x => x != null); return s.length > 2 ? s.reduce((a, b) => a + b, 0) / s.length : null; }
 function exerciseInfo(name, own = []) { return [...EXERCISES, ...own].find(x => x.n.toLowerCase() === String(name).toLowerCase()) || { n: name, m: null, s: [] }; }
 function lastSets(list, name) { for (let i = list.length - 1; i >= 0; i--) { const e = (list[i].ex || []).find(x => x.n === name); if (e && e.s.length) return { d: list[i].d, s: e.s }; } return null; }
 function bestOf(list, name) {
@@ -563,7 +602,7 @@ function heading(T, k, from, to) {
 }
 // What to do, from published guidance, adjusted to the person. Grouped: [group, title, number, progress 0-1 or null, detail]
 function weeklyPlan(p, days, list, kind, n) {
-  const now = iso(new Date()), L = latestOf(p, days), kg = L.Weight?.v, t = target(p, kg, null), d = dietOf(p), veg = !/[cfm]/.test(DIETS[d][1]), m = p.sex === 'm', age = ageOf(p), W = list.filter(w => w.d >= monday(now)), st = W.filter(isStrength).length, mn = Math.round(W.reduce((a, w) => a + w.m, 0)), s = Array.from({ length: 7 }, (_, i) => days[addDay(now, -1 - i)]?.steps).filter(x => x != null), av = s.length > 2 ? s.reduce((a, b) => a + b, 0) / s.length : null, need = weekFor(p, kind, n || p.wk || 3).strength, o = [], studio = p.mode !== 'g';
+  const now = iso(new Date()), L = latestOf(p, days), kg = L.Weight?.v, t = target(p, kg, null), d = dietOf(p), veg = !/[cfm]/.test(DIETS[d][1]), m = p.sex === 'm', age = ageOf(p), W = list.filter(w => w.d >= monday(now)), st = W.filter(isStrength).length, mn = activeBetween(days, monday(now), now), av = stepsAvg(days, now), need = weekFor(p, kind, n || p.wk || 3).strength, o = [], studio = p.mode !== 'g';
   o.push(['Train', 'Strength', `${Math.min(st, need)} of ${need} this week`, st / need, 'Hitting every big muscle twice a week matters more than the exact program. ' + (studio ? 'Strength and Sculpt classes count. ' : '') + (m ? '' : 'Women gain muscle from it at about the same relative rate as men, and it won’t make you bulky by accident.')]);
   o.push(['Train', 'How much', 'About 10 sets a muscle', null, `For growth, aim for roughly 10 hard sets for each muscle across the week. ${studio ? 'A Strength class gives most muscles 3 to 5.' : 'Three sets of three exercises gets you there.'} To get stronger, lift heavier for fewer reps.`]);
   o.push(['Train', 'How hard', '8 to 12 reps, 2 left in the tank', null, 'The last reps should slow down without your form breaking. You don’t need to go to failure. When 12 reps feel easy, go up one weight.']);
@@ -573,13 +612,14 @@ function weeklyPlan(p, days, list, kind, n) {
   o.push(['Eat', 'Plate', 'Half vegetables, quarter protein', null, 'The last quarter is rice, roti, pasta or potato. It works for home food and restaurants, without weighing anything.']);
   if (!m && age >= 19 && age <= 50) o.push(['Eat', 'Iron', veg ? 'Needs extra attention' : '18 mg a day', null, (veg ? 'Women your age need 18 mg a day, and up to 1.8 times that without meat. ' : 'Women your age need more than twice what men do. ') + 'Eat lentils, beans, tofu or greens with something high in vitamin C, such as lemon, tomato or orange. Take a supplement only if a blood test says so.']);
   if (d === 'v' || d === 'veg') o.push(['Eat', 'Vitamin B12', '2.4 mcg a day', null, d === 'v' ? 'Plants don’t reliably provide it. Use fortified foods or a supplement.' : 'Milk, curd and paneer provide some. Ask for it in your next blood test.']);
-  o.push(['Move', 'Active minutes', `${mn} of 150 this week`, Math.min(1, mn / 150), 'Anything that raises your breathing counts, and classes do. 150 a week is the guideline for adults.']);
-  if (av != null) { const g = stepGoal(av); o.push(['Move', 'Steps', av >= 8000 ? 'Keep it up' : `${g.toLocaleString()} a day`, Math.min(1, av / g), `You average ${Math.round(av).toLocaleString()}. A 10-minute walk after a meal adds about 1,000.`]); }
+  o.push(['Move', 'Active minutes', `${mn} of 150 this week`, Math.min(1, mn / 150), 'Classes, cardio and brisk walks count, and hard minutes count double. 150 a week is the guideline for adults.']);
+  { const g = stepGoal(p, av); o.push(['Move', 'Steps', `${g.toLocaleString()} a day`, av != null ? Math.min(1, av / g) : null, `${av != null ? `You average ${Math.round(av).toLocaleString()}. ` : ''}Around 7,000 a day brings most of the health benefit, and more is a bonus. A 10-minute walk after a meal adds about 1,000.`]); }
   o.push(['Recover', 'Sleep', '7 hours or more', null, 'Muscle repairs while you rest, and short nights make you hungrier.']);
   o.push(['Recover', 'Rest days', '1 or 2 a week', null, 'Leave a day before you train the same muscle hard again. Walking and yoga are fine.']);
   o.push(['Recover', 'Weigh-ins', 'Once a week is enough', null, 'Same time of day, before eating or exercise. Look at the 4-week change, not yesterday’s.']); return o;
 }
-const stepGoal = av => av == null ? 7000 : av >= 8000 ? 8000 : Math.min(8000, Math.max(4000, Math.round((av + 1000) / 500) * 500));
+// The person's own goal, or about 1,000 above their usual day, from 5,000 up to 10,000
+const stepGoal = (p, av) => p.stp || (av == null ? 7000 : Math.min(10000, Math.max(5000, Math.round((av + 1000) / 500) * 500)));
 // Small things worth celebrating, newest first
 function winsOf(list, S, goal, now, own) {
   const o = [], n = list.filter(countsAs), hit = [500, 250, 200, 150, 100, 75, 50, 25, 10, 5].find(x => n.length >= x); if (hit) o.push([n[hit - 1].d, `${hit} workouts`, 'logged in FitSphere']);
@@ -613,6 +653,66 @@ function weekFor(p, kind, n) {
   const B = { 2: [f, b], 3: [f, b, f], 4: lean ? [u, w, d, b] : [u, w, c, b], 5: lean ? [u, w, d, f, b] : [u, w, c, f, b], 6: [u, w, b, u, w, lean ? d : c] };
   n = Math.max(2, Math.min(6, n)); const T = (p.mode === 'g' ? G : p.mode === 'b' ? B : S)[n], at = { 2: [1, 4], 3: [1, 3, 5], 4: [1, 2, 4, 6], 5: [1, 2, 4, 5, 6], 6: [1, 2, 3, 4, 5, 6] }[n], split = Object.fromEntries([0, 1, 2, 3, 4, 5, 6].map(i => [i, T[at.indexOf(i)] || 'Rest'])), hit = {}; T.forEach(z => (TYPES[z] || []).forEach(m => hit[m] = (hit[m] || 0) + 1));
   return { split, once: MUSCLES.filter(m => (hit[m] || 0) < 2), strength: T.filter(z => isStrength({ z })).length, cardio: T.filter(z => z === 'Cardio').length };
+}
+// ---------- What to do today ----------
+// name | b no equipment, d dumbbells, g gym | reps | how
+const IDEAS = `Goblet squat|d|10 to 12|Hold one dumbbell at your chest and sit between your hips.
+Bulgarian split squat|d|8 to 10 a side|Back foot on a chair. Push through the front heel.
+Reverse lunge|b|10 a side|Step back softly and keep your front knee over your foot.
+Step-up|d|10 a side|Use a sturdy step and stand tall at the top.
+Bodyweight squat|b|15 to 20|Three seconds down, one second up.
+Wall sit|b|30 to 45 seconds|Thighs level with the floor, back flat on the wall.
+Calf raise|b|15 to 20|Pause at the top. Do one leg at a time when it gets easy.
+Leg press|g|10 to 12|Lower until your hips want to lift, then press.
+Leg curl|g|10 to 12|Slow on the way back.
+Squat|g|6 to 8|Brace first, then sit down and back.
+Dumbbell Romanian deadlift|d|10 to 12|Push your hips back with a flat back until you feel your hamstrings.
+Hip thrust|d|10 to 12|Shoulders on a sofa or bench. Squeeze for a second at the top.
+Glute bridge|b|15 to 20|Ribs down, then lift with your glutes.
+Single-leg glute bridge|b|8 to 12 a side|Keep your hips level.
+Donkey kick|b|15 a side|Knee stays bent. Lift without arching your back.
+Hip abduction|g|12 to 15|Lean forward slightly and pause when your legs are open.
+Romanian deadlift|g|8 to 10|Bar close to your legs, hips back.
+Dumbbell row|d|10 to 12 a side|Pull your elbow to your hip, not your shoulder.
+Dumbbell pullover|d|10 to 12|Slight bend in the elbows, stretch over your head.
+Superman|b|10 to 12|Lift chest and legs a little and hold for two seconds.
+Reverse snow angel|b|10 to 12|Lie face down and sweep your arms from hips to overhead.
+Lat pulldown|g|10 to 12|Chest up, elbows to your back pockets.
+Seated cable row|g|10 to 12|Pause when your shoulder blades meet.
+Dumbbell bench press|d|8 to 12|Lower until your elbows are just below the bench.
+Dumbbell floor press|d|10 to 12|Elbows touch the floor softly, then press.
+Push-up|b|6 to 12|Hands on a table or sofa if the floor is too hard.
+Incline push-up|b|8 to 15|The higher your hands, the easier it gets.
+Machine chest press|g|8 to 12|Keep your shoulders down and back.
+Dumbbell shoulder press|d|8 to 12|Ribs down, press straight up.
+Lateral raise|d|12 to 15|Lift to shoulder height, lower slowly.
+Rear delt fly|d|12 to 15|Hinge forward and open your arms wide.
+Pike push-up|b|6 to 10|Hips high, head towards the floor.
+Face pull|g|12 to 15|Pull to your forehead, thumbs back.
+Dumbbell curl|d|10 to 12|Elbows stay by your sides.
+Hammer curl|d|10 to 12|Thumbs up the whole way.
+Overhead triceps extension|d|10 to 12|Elbows close to your ears.
+Triceps kickback|d|12 to 15|Upper arm still, straighten fully.
+Bench dip|b|8 to 12|Hands on a chair, hips close to it. Skip it if your shoulders hurt.
+Triceps pushdown|g|10 to 12|Only your forearms move.
+Plank|b|30 to 45 seconds|Squeeze your glutes and breathe.
+Side plank|b|20 to 30 seconds a side|Hips high, body in one line.
+Dead bug|b|8 to 10 a side|Lower back stays on the floor.
+Bird dog|b|8 to 10 a side|Reach long and keep your hips level.
+Bicycle crunch|b|12 to 15 a side|Slow, with your elbow to the opposite knee.
+Cable crunch|g|12 to 15|Curl your ribs towards your hips.`.split('\n').map(l => { const [n, e, r, how] = l.split('|'); return { n, e, r, how, m: EXERCISES.find(x => x.n === n).m }; });
+const AREAS = { 'Legs and glutes': [['Legs', 'Glutes'], ['Legs', 'Glutes', 'Legs', 'Glutes', 'Core', 'Legs']], 'Back and arms': [['Back', 'Biceps'], ['Back', 'Biceps', 'Back', 'Shoulders', 'Core', 'Biceps']], 'Chest, shoulders and triceps': [['Chest', 'Shoulders', 'Triceps'], ['Chest', 'Shoulders', 'Triceps', 'Chest', 'Core', 'Shoulders']], 'Full body': [['Legs', 'Back', 'Chest', 'Glutes'], ['Legs', 'Back', 'Chest', 'Glutes', 'Shoulders', 'Core']], Core: [['Core'], ['Core', 'Glutes', 'Core', 'Back', 'Core', 'Glutes']] };
+const SMALL = /^(Calf raise|Leg curl|Hip abduction|Donkey kick|Wall sit)$/, listOf = l => l.length < 2 ? l.join('') : l.slice(0, -1).join(', ') + ' and ' + l.at(-1);
+const LENGTH = { 20: [4, 2], 30: [5, 3], 45: [6, 3] };
+// Chooses an area that is behind and rested, then moves for it. turn steps through other ideas.
+function ideaFor(p, days, list, own, { gear = 'd', mins = 30, turn = 0 } = {}) {
+  const now = iso(new Date()), y = addDay(now, -1), D = days[now] || {}, z = planOn(p, now), A = focusList(p, days, list, own), sc = Object.fromEntries(A.map(x => [x.m, x])), fresh = muscleLoad(list.filter(w => w.d >= y), own), tired = m => !!fresh[m].last, done = list.filter(w => w.d === now && countsAs(w)), isC = CLASSES.includes(z);
+  const rank = Object.keys(AREAS).map(k => { const M = AREAS[k][0], ms = M.map(m => sc[m].score); return [k, ms.reduce((a, b) => a + b, 0) / ms.length - M.filter(tired).length / M.length * 5 + (k === 'Full body' && !list.some(w => w.d > addDay(now, -7) && isStrength(w)) ? 1.5 : 0) - (k === 'Core' ? .6 : 0)]; }).sort((a, b) => b[1] - a[1]).map(x => x[0]);
+  const planned = ROUTINES[z] && { Push: 'Chest, shoulders and triceps', 'Chest and triceps': 'Chest, shoulders and triceps', 'Shoulders and core': 'Chest, shoulders and triceps', Pull: 'Back and arms', 'Back and biceps': 'Back and arms', Arms: 'Back and arms', Legs: 'Legs and glutes', Lower: 'Legs and glutes', Core: 'Core' }[z] || (ROUTINES[z] ? 'Full body' : null), order = planned ? [planned, ...rank.filter(k => k !== planned)] : rank, area = order[turn % order.length];
+  const [n, sets] = LENGTH[mins] || LENGTH[30], ok = { b: 'b', d: 'bd', g: 'dg' }[gear] || 'bd', day = Math.floor(Date.parse(now) / 864e5), used = new Set(), moves = AREAS[area][1].slice(0, n).map((m, i) => { const C = IDEAS.filter(x => x.m === m && ok.includes(x.e) && !used.has(x.n) && !(i < 3 && SMALL.test(x.n))), best = C.filter(x => x.e === gear), L = best.length > 1 ? best : C.length ? C : IDEAS.filter(x => (x.m === m || x.m === 'Core') && x.e === 'b' && !used.has(x.n)); if (!L.length) return null; const x = L[(day + Math.floor(turn / order.length) + i) % L.length]; used.add(x.n); return { ...x, sets }; }).filter(Boolean);
+  const M = AREAS[area][0], low = M.map(m => sc[m]).sort((a, b) => a.n - b.n)[0], none = M.filter(m => sc[m].n === 0).map(m => m.toLowerCase()), up = t => t[0].toUpperCase() + t.slice(1), many = l => l.length > 1 || /s$/.test(l[0]), why = area === 'Full body' && none.length > 2 ? 'You have little strength work lately, so this covers the whole body in one go.' : low.why.startsWith('Your ') ? low.why : none.length ? `${up(listOf(none))} ${many(none) ? 'haven’t' : 'hasn’t'} been trained in the last 2 weeks.` : low.n < 4 ? `${low.m} ${/s$/.test(low.m) ? 'are' : 'is'} due: trained ${['', 'once', 'twice', '3 times'][low.n]} in the last 2 weeks.` : 'Everything is getting trained. This is the area with the most to gain next.';
+  const state = done.length ? 'done' : D.feel === 1 ? 'easy' : z === 'Rest' ? 'rest' : isC ? 'class' : 'go', C = isC ? A.filter(x => TYPES[z].includes(x.m))[0] : null;
+  return { area, muscles: M, moves, sets, mins, gear, why, state, z, rested: !M.some(tired), inClass: C && `In ${z}, put most effort into your ${C.m.toLowerCase()}. ${HOW[z] || ''}` };
 }
 // Straight-line trend of the last 6 weeks, and when it would reach the goal
 function forecast(S, T, k) {
