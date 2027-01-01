@@ -420,16 +420,19 @@ const kindW = w => /walk/i.test(w.z || w.n) ? 'walk' : /run|jog/i.test(w.z || w.
 function dupesOf(D) {
   const L = vals(D?.work), out = {}, worth = w => (w.ex ? 8 : 0) + (w.eff ? 4 : 0) + (w.n !== 'Workout' ? 2 : 0) + Math.min(1, w.m / 600), from = w => w.ex && w.s ? w.s : w.at, T = L.filter(timed).sort((a, b) => worth(b) - worth(a)), kept = [];
   for (const w of T) { const k = kept.find(q => { const o = Math.min(from(w) + w.m * 6e4, from(q) + q.m * 6e4) - Math.max(from(w), from(q)); return o > 0 && o >= Math.min(w.m, q.m) * 3e4; }); if (k) out[w.id] = k.id; else kept.push(w); }
-  const free = kept.filter(w => !w.ex); for (const t of L.filter(w => !timed(w))) { const i = free.findIndex(w => kindW(w) === kindW(t) && Math.abs(w.m - t.m) <= Math.max(10, t.m * .5)); if (i >= 0) out[free.splice(i, 1)[0].id] = t.id; }
+  // Watches rarely know a class by name, so a recording of about the same length with a general or unknown name is that class.
+  const free = kept.filter(w => !w.ex), vague = w => !(w.z && w.eff) && (/^(Workout|Strength training|HIIT or circuits|Dancing|Other)$/.test(w.n) || !METS[w.n] || CLASSES.includes(w.n)), near = (w, t) => Math.abs(w.m - t.m) <= Math.max(10, t.m * .5);
+  for (const fits of [(w, t) => kindW(w) === kindW(t), (w, t) => (isClass(t) || isStrength(t)) && vague(w)]) for (const t of L.filter(w => !timed(w) && !Object.values(out).includes(w.id))) { const w = free.filter(w => fits(w, t) && near(w, t)).sort((a, b) => Math.abs(a.m - t.m) - Math.abs(b.m - t.m))[0]; if (w) { out[w.id] = t.id; free.splice(free.indexOf(w), 1); } }
   return out;
 }
 const workOf = D => { const x = D?.work && dupesOf(D); return vals(D?.work).filter(w => !x[w.id]); };
 const sessionsOf = days => Object.keys(days).sort().flatMap(d => workOf(days[d]).map(w => ({ d, ...w })));
-// Active minutes the way the guidelines count them: a moderate minute is one, a hard minute is two, an easy one is none.
+// Active minutes the way the guidelines count them: a moderate minute is one, a minute of hard cardio is two, an easy one is none.
+// Strength and studio classes have pauses and their own weekly target, so they count once however hard they feel.
 function activeOf(D) {
   const dup = D?.work ? dupesOf(D) : {}, rows = vals(D?.work).map(w => {
-    const met = METS[w.z] || METS[w.n] || 4, long = /^h/.test(w.id) && w.m > 240 && !/hik|cycl/i.test(w.n || ''), x = dup[w.id] || long || w.eff === 1 ? 0 : !w.ex?.length && (w.eff >= 4 || (met >= 6 && w.eff !== 2)) ? 2 : 1;
-    return { w, x, min: Math.round(w.m) * x, why: dup[w.id] ? 'same workout recorded twice' : long ? 'over 4 hours, probably left running' : x === 0 ? 'easy, so it doesn’t count' : x === 2 ? 'hard, counts double' : '' };
+    const met = METS[w.z] || METS[w.n] || 4, long = /^h/.test(w.id) && w.m > 240 && !/hik|cycl/i.test(w.n || ''), x = dup[w.id] || long || w.eff === 1 ? 0 : !w.ex?.length && !isClass(w) && !isStrength(w) && w.n !== 'Workout' && (w.eff >= 4 || (met >= 6 && w.eff !== 2)) ? 2 : 1;
+    return { w, x, min: Math.round(w.m) * x, why: dup[w.id] ? 'same workout recorded twice' : long ? 'over 4 hours, probably left running' : x === 0 ? 'easy, so it doesn’t count' : x === 2 ? 'hard cardio, counts double' : '' };
   }), walked = rows.filter(r => r.x && !/^h/.test(r.w.id) && /walk|run/.test(kindW(r.w))).reduce((a, r) => a + r.w.m, 0), brisk = Math.max(0, Math.round((D?.brisk || 0) - walked));
   return { rows, brisk, min: rows.reduce((a, r) => a + r.min, 0) + brisk };
 }
@@ -612,7 +615,7 @@ function weeklyPlan(p, days, list, kind, n) {
   o.push(['Eat', 'Plate', 'Half vegetables, quarter protein', null, 'The last quarter is rice, roti, pasta or potato. It works for home food and restaurants, without weighing anything.']);
   if (!m && age >= 19 && age <= 50) o.push(['Eat', 'Iron', veg ? 'Needs extra attention' : '18 mg a day', null, (veg ? 'Women your age need 18 mg a day, and up to 1.8 times that without meat. ' : 'Women your age need more than twice what men do. ') + 'Eat lentils, beans, tofu or greens with something high in vitamin C, such as lemon, tomato or orange. Take a supplement only if a blood test says so.']);
   if (d === 'v' || d === 'veg') o.push(['Eat', 'Vitamin B12', '2.4 mcg a day', null, d === 'v' ? 'Plants don’t reliably provide it. Use fortified foods or a supplement.' : 'Milk, curd and paneer provide some. Ask for it in your next blood test.']);
-  o.push(['Move', 'Active minutes', `${mn} of 150 this week`, Math.min(1, mn / 150), 'Classes, cardio and brisk walks count, and hard minutes count double. 150 a week is the guideline for adults.']);
+  o.push(['Move', 'Active minutes', `${mn} of 150 this week`, Math.min(1, mn / 150), 'Classes, cardio and brisk walks count, and hard cardio counts double. 150 a week is the guideline for adults.']);
   { const g = stepGoal(p, av); o.push(['Move', 'Steps', `${g.toLocaleString()} a day`, av != null ? Math.min(1, av / g) : null, `${av != null ? `You average ${Math.round(av).toLocaleString()}. ` : ''}Around 7,000 a day brings most of the health benefit, and more is a bonus. A 10-minute walk after a meal adds about 1,000.`]); }
   o.push(['Recover', 'Sleep', '7 hours or more', null, 'Muscle repairs while you rest, and short nights make you hungrier.']);
   o.push(['Recover', 'Rest days', '1 or 2 a week', null, 'Leave a day before you train the same muscle hard again. Walking and yoga are fine.']);
